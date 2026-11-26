@@ -103,6 +103,22 @@ include a path. Local builds fall back to the preview server.
 
 Build the site and publish the static output to your host.
 
+## Agent skills
+
+This repository ships [agent skills](https://deadhop.run/docs/skills.html) for Claude Code,
+Codex, Cursor and other agents that read `SKILL.md`:
+
+```sh
+npx skills add deadhop/site
+```
+
+| Skill | Use it to |
+| --- | --- |
+| `deadhop-site-docs` | write or change a deadhop.run docs page: pick its kind, add it to the docs map, and pass `just check` |
+
+Install one with `--skill <name>`. Every deadhop skill is listed on
+[Agent skills](https://deadhop.run/docs/skills.html).
+
 ## Contributing
 
 Pull requests are welcome; `check.yml` builds and checks every one. Keep to the page's kind: a

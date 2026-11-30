@@ -1,12 +1,49 @@
-# Historical site build. Deployment configuration is maintained separately.
+# Builds and checks the landing page and docs on every push to main, then
+# hands the commit to the deploy, which runs in another repository: the one
+# named by the DEPLOY_REPO secret, reached with the DEPLOY_TOKEN secret (it
+# receives a repository_dispatch "site-updated" with the commit's sha). Without
+# those secrets, nothing is deployed.
+#
+# Repository settings:
+#   secret   DEPLOY_REPO   owner/name of the repository that deploys the site
+#   secret   DEPLOY_TOKEN  token allowed to send it a repository_dispatch
+#   variable SITE_URL      public origin: https://deadhop.run
+#                          (canonical links, sitemap, Open Graph, llms.txt)
 name: site
-on: workflow_dispatch
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
 permissions:
   contents: read
+
 jobs:
   build:
     runs-on: ubuntu-latest
+    env:
+      SITE_URL: ${{ vars.SITE_URL }}
     steps:
-      - uses: actions/checkout@v4
-      - run: npm ci && npm run build
-        working-directory: .
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+          cache: npm
+      - name: Require SITE_URL
+        run: test -n "$SITE_URL" || { echo "::error::Set the SITE_URL repository variable"; exit 1; }
+      - run: npm ci
+      - name: Build
+        run: npm run build
+      - name: Check (links, metadata, llms.txt, sitemap, brand copies)
+        run: npm run check
+      - name: Hand the commit to the deploy
+        env:
+          DEPLOY_REPO: ${{ secrets.DEPLOY_REPO }}
+          GH_TOKEN: ${{ secrets.DEPLOY_TOKEN }}
+        run: |
+          if [ -z "$DEPLOY_REPO" ] || [ -z "$GH_TOKEN" ]; then
+            echo "::notice::DEPLOY_REPO or DEPLOY_TOKEN not set: built and checked, not deployed"
+            exit 0
+          fi
+          gh api "repos/$DEPLOY_REPO/dispatches" -f event_type=site-updated -f "client_payload[sha]=$GITHUB_SHA"

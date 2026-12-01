@@ -9,7 +9,7 @@
 
 The website and the documentation for every deadhop component.
 
-[![Deploy](https://img.shields.io/github/actions/workflow/status/deadhop/site/site.yml?branch=main&style=for-the-badge&label=deploy)](https://github.com/deadhop/site/actions/workflows/site.yml)
+[![Deploy](https://img.shields.io/github/actions/workflow/status/deadhop/site/site.yml?branch=main&style=for-the-badge&label=build)](https://github.com/deadhop/site/actions/workflows/site.yml)
 [![License](https://img.shields.io/github/license/deadhop/site?style=for-the-badge)](LICENSE)
 [![Site](https://img.shields.io/badge/site-deadhop.run-e8c547?style=for-the-badge)](https://deadhop.run)
 
@@ -84,7 +84,7 @@ include a path. Local builds fall back to the preview server.
 
 ```
 .
-├── .github/workflows/    check.yml (pull requests), site.yml (build, check, deploy)
+├── .github/workflows/    check.yml (pull requests), site.yml (build, check, hand off the deploy)
 ├── brand/                copies of the fonts, icons, mark and social card, from deadhop/brand
 ├── docs/                 the VitePress docs, one folder per product (lnaddr/, relay/, wallet/, xpub/)
 ├── public/               files served as they are: favicon, social card, screenshots (shots/)
@@ -111,7 +111,11 @@ every screen and every note, one after another.
 
 ## Deploy
 
-Build the site and publish the static output to your host.
+`.github/workflows/site.yml` builds and checks the site on every push to `main` (with the
+`SITE_URL` repository variable, `https://deadhop.run`), then hands the commit to the deploy,
+which runs in another repository: it sends a `repository_dispatch` (`site-updated`, with the
+commit's sha) to the repository in the `DEPLOY_REPO` secret, using the `DEPLOY_TOKEN` secret.
+Publish `dist/` on any HTTPS static host. Serve Markdown as `text/markdown; charset=utf-8`.
 
 ## Agent skills
 

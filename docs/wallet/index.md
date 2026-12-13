@@ -5,6 +5,10 @@ description: deadhop wallet sweeps the generated wallet's balance to your cold w
 
 # deadhop wallet
 
+::: danger Alpha
+The sweeper is alpha software, a stage behind the rest of deadhop (beta). It spends your coins, and there could be bugs. It has only been tested with small amounts: sweep only sums you can afford to lose. Known problems are in the [open issues](https://github.com/deadhop/wallet/issues); please report anything else you find.
+:::
+
 The sweeping wallet moves what deadhop received to a wallet you keep somewhere safer, on its own, once the balance is worth moving.
 
 deadhop's [generated wallet](../deploy-compose.md#_4-write-down-the-recovery-phrase) is convenient but sits on a server. `deadhop-wallet` holds its funds and, once the confirmed balance reaches a threshold you set, sends everything to a fresh address of your cold wallet:

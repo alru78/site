@@ -17,6 +17,11 @@ The website and the documentation for every deadhop component.
 
 </div>
 
+> [!WARNING]
+> **Beta.** deadhop is beta software, and there could be bugs. It has only been tested with
+> small amounts: start small, with sums you can afford to lose. The optional sweeper, [deadhop/wallet](https://github.com/deadhop/wallet), is alpha, an earlier stage still. Known problems are in the
+> [open issues](https://github.com/deadhop/site/issues); please report anything else you find.
+
 Two sites build into one folder:
 
 - **the landing page and tool pages** (`src/`, [Astro](https://astro.build)): `/`, `/lud16-lnaddr/`,

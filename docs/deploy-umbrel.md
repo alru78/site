@@ -60,7 +60,6 @@ and save. umbrelOS restarts the app.
 | `DEADHOP_XPUB` | Required. Your wallet's account public key. |
 | `DEADHOP_ADMINS` | The Nostr public keys allowed to operate the service, comma-separated. Required unless anyone may create invoices. |
 | `DEADHOP_PUBLIC_INVOICING` | `true` lets anyone create invoices, each with proof of work: for a pay button on your site. |
-| `DEADHOP_DASHBOARD_RELAYS` | Browser-visible relays. Match an invoice relay and keep private hosts out. |
 | `DEADHOP_RELAYS` | The relays the service is reached through. Default: `wss://relay.contextvm.org,wss://nos.lol,wss://relay.damus.io`. |
 | `DEADHOP_NAME` | The name customers see. |
 

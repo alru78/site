@@ -48,8 +48,6 @@ DEADHOP_ADMINS=npub1…
 
 # Optional. Default: wss://relay.contextvm.org, wss://nos.lol, wss://relay.damus.io
 # DEADHOP_RELAYS=wss://…,wss://…
-# Independent list for every browser. Use only addresses you want to disclose.
-# DEADHOP_DASHBOARD_RELAYS=wss://relay.example.com
 
 # Optional. A name for the dashboard header.
 # DEADHOP_NAME=Corner Bakery
@@ -115,9 +113,7 @@ Watch the `account key` the export printed in a wallet, without the words: in [S
 
 ## 6. Reach the dashboard
 
-The dashboard uses its own public relay list. See [separate administration and checkout](./dashboard.md#separate-administration-and-checkout) before using any private relay. Configure service discovery to expose only the dashboard. For example, with Traefik set `exposedByDefault=false` and opt in only the intended frontend, or apply opt-out labels to the backend services in your own override.
-
-The dashboard listens on port 8080 inside Docker and publishes nothing. If a reverse proxy on the same Docker network fronts it, point the proxy at `dashboard:8080`.
+The dashboard listens on port 8080 inside Docker and publishes nothing. If a reverse proxy on the same Docker network (Traefik, Coolify, Caddy in Docker) fronts it, point the proxy at `dashboard:8080`.
 
 Otherwise publish it on loopback with a `compose.override.yaml`, which Compose reads on its own:
 

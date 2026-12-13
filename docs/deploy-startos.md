@@ -64,7 +64,6 @@ its relays*.
 | Operators | `DEADHOP_ADMINS`: Nostr public keys, comma-separated |
 | Let anyone create invoices | `DEADHOP_PUBLIC_INVOICING` |
 | Relays | `DEADHOP_RELAYS` |
-| Dashboard relays (visible to visitors) | `DEADHOP_DASHBOARD_RELAYS` |
 | Service name | `DEADHOP_NAME` |
 
 These are the same settings the Umbrel app offers. The full list is in

@@ -9,7 +9,7 @@ description: deadhop documentation. On-chain bitcoin payments from your own node
 deadhop is beta software, and there could be bugs. It has only been tested with small amounts: start small, with sums you can afford to lose. The optional [sweeper](./wallet/index.md) is alpha, an earlier stage still. Known problems are in each repository's open issues, for example [deadhop/server](https://github.com/deadhop/server/issues); please report anything else you find.
 :::
 
-deadhop takes on-chain bitcoin payments for you from your own node. It never listens on a port: customers and operators reach it only through Nostr relays, with end-to-end encrypted messages ([ContextVM](https://contextvm.org)). It holds only your wallet's account public key, not a key that can spend.
+deadhop takes on-chain bitcoin payments for you from your own node. It never listens on a port. Customers and operators reach it only through Nostr relays, with end-to-end encrypted messages ([ContextVM](https://contextvm.org)). The only key it holds is your wallet's account public key, which cannot spend.
 
 <div class="choices">
   <a href="./install.html"><strong>Install it</strong><span>Choose how it runs, where payments land and who creates invoices, then follow the guides for your setup.</span><em>Start here</em></a>

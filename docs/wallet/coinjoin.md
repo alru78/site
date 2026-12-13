@@ -27,13 +27,15 @@ docker compose --profile sweep up -d
 2. That coin joins a pool of peers with the same denomination.
 3. The mixed output goes to the next address of your cold wallet.
 
-Every signature covers every output (`ALL|ANYONECANPAY`): whatever set of inputs ends up combined, this wallet's output gets its amount, or the transaction is invalid. An abandoned round spends nothing. The most a round may cost is joinstr's 15,000 sats.
+Every signature covers every output (`ALL|ANYONECANPAY`). Whatever set of inputs ends up combined, this wallet's output gets its amount, or the transaction is invalid. An abandoned round spends nothing. The most a round may cost is joinstr's 15,000 sats.
 
 ## Limits
 
-- **Peers.** Without enough peers, rounds keep being abandoned. The premix coin stays in the wallet and nothing leaves until a round fills, or you switch the mode. There is no fallback.
-- **Compatibility.** The message flow and field names follow the joinstr spec, but PSBTs are version 0 and the LSAG recovery phase is not implemented. Rounds have only been run between deadhop wallets, not with joinstr's Python or Kotlin clients.
-- **Script type.** P2WPKH (BIP-84) coins only.
+A round needs enough peers. Without them, rounds keep being abandoned. The premix coin stays in the wallet and nothing leaves until a round fills or you switch the mode. There is no fallback.
+
+Compatibility with other joinstr clients is unproven. The message flow and field names follow the joinstr spec, but PSBTs are version 0 and the LSAG recovery phase is not implemented. Rounds have only been run between deadhop wallets. None has been run with joinstr's Python or Kotlin clients.
+
+Only P2WPKH (BIP-84) coins are supported.
 
 ## Not run yet
 

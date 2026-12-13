@@ -16,7 +16,7 @@ LNADDR_NODE_BACKEND_SECRET_FILE=/lnd/data/chain/bitcoin/mainnet/invoice.macaroon
 LNADDR_NODE_BACKEND_TLS_CERT_FILE=/lnd/tls.cert
 ```
 
-`invoice.macaroon` allows creating and reading invoices (and new on-chain addresses), and cannot spend. It is binary; the node reads it as hex for the `Grpc-Metadata-macaroon` header. The node calls `POST /v1/invoices` with `value_msat`, `description_hash`, `expiry` and `private: true`, so invoices carry route hints for private channels: a home node often has no public channel, and without hints nobody could route to it. To see whether one was paid, it calls `GET /v1/invoice/<payment hash>` (`state` `SETTLED`, and the preimage).
+`invoice.macaroon` allows creating and reading invoices (and new on-chain addresses), and cannot spend. It is binary; the node reads it as hex for the `Grpc-Metadata-macaroon` header. The node calls `POST /v1/invoices` with `value_msat`, `description_hash`, `expiry` and `private: true`, so invoices carry route hints for private channels: a home node often has no public channel, and without hints nobody could route to it. Payment status comes from `GET /v1/invoice/<payment hash>` (`state` `SETTLED`, and the preimage).
 
 ## Core Lightning (clnrest)
 
@@ -35,7 +35,7 @@ LNADDR_NODE_BACKEND_SECRET_FILE=/secrets/rune
 LNADDR_NODE_BACKEND_TLS_CERT_FILE=/cln/bitcoin/clnrest/server.pem   # or the SHA-256
 ```
 
-The node calls `POST /v1/invoice` with `amount_msat`, a unique `label`, the metadata as `description` and `deschashonly: true`, so the invoice carries only its hash. Core Lightning adds route hints for private channels when the node has no public ones. To see whether one was paid, it calls `POST /v1/listinvoices` with the `payment_hash` (`status` `paid`, `payment_preimage`, `paid_at`).
+The node calls `POST /v1/invoice` with `amount_msat`, a unique `label`, the metadata as `description` and `deschashonly: true`, so the invoice carries only its hash. Core Lightning adds route hints for private channels when the node has no public ones. It checks payment with `POST /v1/listinvoices` and the `payment_hash` (`status` `paid`, `payment_preimage`, `paid_at`).
 
 ## phoenixd
 

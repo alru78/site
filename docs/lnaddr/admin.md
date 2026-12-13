@@ -73,9 +73,11 @@ Pages follow the order the node saw payments in, so a payment it learns about la
 
 Set `admin.listen` (for example `127.0.0.1:8081`) and sign in with the token from `lnaddr-gateway admin-token`. Reach it over SSH (`ssh -L 8081:127.0.0.1:8081 host`) or your VPN; do not publish it.
 
-- **Overview**: invoices, lookups, failures, invoice latency (p50/p95), every node with its relays and latency, every address under every domain, recent failures.
-- **Node**: the node's backend, network, counters, uptime and last error; its addresses with edit and remove; forms to add an address and to change limits. Changes are saved on the node and the gateway's cache refreshes at once.
-- **Payments** (from each node's page): the invoices the node made, oldest first, with when (paid, in the paid tab; made, in the others), the address, amount, state, the payer's comment and the payment hash. Tabs for paid (the default), pending, expired and all; *Next page* and *First page* links follow the node's cursor, 50 to a page. A full last page still offers *Next page*, which then says *No more*. It is read only, and comments are shown as text: HTML in a comment is never run.
+The **Overview** page shows invoices, lookups, failures, invoice latency (p50/p95), every node with its relays and latency, every address under every domain, and recent failures.
+
+Each **Node** page shows the node's backend, network, counters, uptime and last error, and its addresses with edit and remove. It has forms to add an address and to change limits. Changes are saved on the node and the gateway's cache refreshes at once.
+
+**Payments** opens from each node's page. It lists the invoices the node made, oldest first, with when (paid, in the paid tab; made, in the others), the address, amount, state, the payer's comment and the payment hash. There are tabs for paid (the default), pending, expired and all. *Next page* and *First page* links follow the node's cursor, 50 to a page. A full last page still offers *Next page*, which then says *No more*. The page is read only, and comments are shown as text, so HTML in a comment is never run.
 
 It uses no JavaScript and works under a strict Content-Security-Policy. See [security](./security.md#the-admin-web-interface) for sessions and CSRF.
 

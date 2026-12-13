@@ -13,9 +13,11 @@ The first request (`/.well-known/lnurlp/<name>`) never leaves the gateway. The g
 
 ## One round trip per invoice
 
-- **Stateless calls**: no MCP handshake per request and no session to rebuild after a restart. One encrypted request event, one encrypted reply.
-- **First relay wins**: an event goes to every relay at once, and the send returns when the first relay accepts it. A relay that is slow, hanging or still connecting never delays an invoice that a working relay already carried. (The usual pool waits for every relay; one dead relay then adds its whole timeout to every request.)
-- **Warm connections**: both services keep their relay websockets open, and the node keeps a pooled keep-alive HTTP connection to its backend.
+Calls are stateless. There is no MCP handshake per request and no session to rebuild after a restart, just one encrypted request event and one encrypted reply.
+
+The first relay wins. An event goes to every relay at once, and the send returns when the first relay accepts it. A relay that is slow, hanging or still connecting never delays an invoice that a working relay already carried. (The usual pool waits for every relay, so one dead relay adds its whole timeout to every request.)
+
+Connections stay warm. Both services keep their relay websockets open, and the node keeps a pooled keep-alive HTTP connection to its backend.
 
 ## The node works in parallel, within limits
 

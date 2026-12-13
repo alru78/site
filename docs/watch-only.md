@@ -17,32 +17,35 @@ That is all deadhop holds. Each invoice gets the next index, so each invoice has
 
 ## An account of its own
 
-Give deadhop an account that nothing else uses: not the account your everyday wallet receives on, and not one a phone wallet also hands out addresses from. Three reasons:
+Give deadhop an account that nothing else uses. Do not use the account your everyday wallet receives on, or one a phone wallet also hands out addresses from. There are three reasons.
 
-1. **Your own payments could pay invoices.** Your wallet hands out the first address it believes is unused. It cannot know that deadhop already gave that address to an invoice nobody has paid yet. If someone pays you there while that invoice is open, deadhop counts the money toward the invoice: the order shows as paid with money that was not the customer's.
-2. **The server sees all of it.** The account public key shows every address of the account and every payment to it, from before deadhop and after. With an account of its own, a stolen server, or a curious Electrum server, learns about the shop's payments and nothing else.
-3. **Spending links your coins.** A transaction that spends customer payments together with your own coins tells anyone who looks at the chain, customers included, that both belong to one owner. Separate accounts keep the shop's coins apart, and its books simple.
+Your own payments could pay invoices. Your wallet hands out the first address it believes is unused. It cannot know that deadhop already gave that address to an invoice nobody has paid yet. If someone pays you there while that invoice is open, deadhop counts the money toward the invoice, and the order shows as paid with money that was not the customer's.
 
-A second account on the recovery phrase you already have is enough: `m/84'/0'/1'` instead of `m/84'/0'/0'`. A new wallet with its own recovery phrase works too. Each [wallet guide](./xpub/index.md) shows how. Write down which account deadhop uses, next to your recovery phrase: a restored wallet finds an account by itself only once it has payments, and often only if the accounts before it have some too. The [generated wallet](./deploy-compose.md#_4-write-down-the-recovery-phrase) is an account of its own from the start.
+The server sees all of it. The public key shows every address of the account and every payment to it, from before deadhop and after. With a separate account, a stolen server, or a curious Electrum server, learns about the shop's payments and nothing else.
 
-What deadhop does by itself, and where that stops:
+Spending links your coins. A transaction that spends customer payments together with your own coins tells anyone who looks at the chain, customers included, that both belong to one owner. Separate accounts keep the shop's coins apart, and its books simple.
+
+A second account on the recovery phrase you already have is enough: `m/84'/0'/1'` instead of `m/84'/0'/0'`. A new wallet with its own recovery phrase works too. Each [wallet guide](./xpub/index.md) shows how. Write down which account deadhop uses, next to your recovery phrase: a restored wallet finds an account by itself only once it has payments, and often only if the accounts before it have some too. The [generated wallet](./deploy-compose.md#_4-write-down-the-recovery-phrase) is used by deadhop alone from the start.
+
+Here is what deadhop does by itself, and where that stops.
 
 - An invoice ignores payments confirmed six or more blocks below the chain tip deadhop last saw when the invoice was made (invoices made before its first chain poll after a start count every payment). An account that was already in use does not pay deadhop's first invoices with its old payments.
 - Soon after it starts, and every hour after that, it looks at the next 20 addresses it will hand out. If one of them already has a payment, another wallet is using the account, or an earlier deadhop database used this key (restore that database from its backup instead of starting over). The log says so, and so does the [privacy audit](./hide.md) on the dashboard, which takes 15 points off the score.
-- Neither stops a payment from another wallet that arrives after an invoice was made. Only an account of its own does.
+- Neither stops a payment from another wallet that arrives after an invoice was made. Only a dedicated account does.
 
 ![The privacy audit on the dashboard: another wallet uses this account](/account/audit-shared-light.webp)
 
 ## What a stolen server gives away
 
-Someone who takes over the server gets the account public key. With it they can list your addresses and see what you received, which is a privacy loss. They cannot move a single satoshi already received, because no signing key is there.
+Someone who takes over the server gets the public key. With it they can list your addresses and see what you received, which is a privacy loss. They cannot move a single satoshi already received, because no signing key is there.
 
-They could change where future invoices point only by changing the key, and the key cannot be changed remotely: it is set on the host, and a database that has handed out addresses refuses a different one.
+They could change where future invoices point only by changing the key, and the key cannot be changed remotely. It is set on the host, and a database that has handed out addresses refuses a different one.
 
 ## Where the key comes from
 
-- **Your own wallet.** You copy its account public key into deadhop. [Receive to your own wallet](./xpub/index.md).
-- **A generated wallet.** With Docker Compose, a separate container with no network makes a recovery phrase on first start, keeps it, and hands the service only the public key. You write the words down. It is meant for small balances, swept regularly to colder storage, by hand or by the [sweeping wallet](./wallet/index.md).
+With your own wallet, you copy its account public key into deadhop. See [Receive to your own wallet](./xpub/index.md).
+
+With a generated wallet under Docker Compose, a separate container with no network makes a recovery phrase on first start, keeps it, and hands the service only the public key. You write the words down. It is meant for small balances, swept regularly to colder storage, by hand or by the [sweeping wallet](./wallet/index.md).
 
 ## The gap limit
 
@@ -50,7 +53,7 @@ When a wallet restores or refreshes, it checks addresses in order and stops afte
 
 deadhop hands out an address for every invoice, paid or not. If 30 customers open an invoice and walk away, and the 31st pays, that payment sits past a gap of 30 unused addresses. A wallet with a gap limit of 20 does not look that far, and shows a balance that is too low. Nothing is lost: raise the limit and it appears.
 
-So raise your wallet's gap limit. The dashboard's Overview shows the number it needs under **addresses created**, as *wallet gap limit*: the longest run of unpaid addresses before a paid one, or after the last paid one, counting only payments that have confirmed. Set the limit a little higher, so the next invoices fit too (100 more is plenty for most shops). The wallet guides show where. A service too old to show that line: use the number of addresses created, plus 20.
+So raise your wallet's gap limit. The dashboard's Overview shows the number it needs under **addresses created**, as *wallet gap limit*: the longest run of unpaid addresses before a paid one, or after the last paid one, counting only payments that have confirmed. Set the limit a little higher, so the next invoices fit too (100 more is plenty for most shops). The wallet guides show where. If your service is too old to show that line, use the number of addresses created, plus 20.
 
 ![The dashboard's totals: 31 addresses created, never reused, wallet gap limit at least 31](/gap/overview-gap-light.webp)
 

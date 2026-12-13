@@ -31,20 +31,21 @@ await client.connect(transport);
 const info = await client.callTool({ name: 'get_info', arguments: {} });
 ```
 
-Two rules for any ContextVM client:
+Any ContextVM client has to follow two rules.
 
-- **Send ephemeral gift wraps (kind 21059).** The service ignores persistent ones
-  (kind 1059), which relays keep: a client that sends only those gets no answer. With the SDK's
-  default mode the first message may go out as kind 1059, so set `GiftWrapMode.EPHEMERAL`.
-- **Answer NIP-42 AUTH with the key you call with.** [deadhop relay](./relay/index.md)
-  delivers a reply only to a connection that proved the key it is addressed to, with a kind
-  22242 event signed by that key. The ContextVM SDK does not answer AUTH challenges by itself;
-  `@deadhop/client` and deadhop's [Python](https://github.com/deadhop/client-py),
-  [Go](https://github.com/deadhop/client-go) and [Rust](https://github.com/deadhop/client-rs) clients do. Through relays that never
-  ask, nothing changes.
+First, send ephemeral gift wraps (kind 21059). The service ignores persistent ones
+(kind 1059), which relays keep, so a client that sends only those gets no answer. With the SDK's
+default mode the first message may go out as kind 1059, so set `GiftWrapMode.EPHEMERAL`.
+
+Second, answer NIP-42 AUTH with the key you call with. [deadhop relay](./relay/index.md)
+delivers a reply only to a connection that proved the key it is addressed to, with a kind
+22242 event signed by that key. The ContextVM SDK does not answer AUTH challenges by itself;
+`@deadhop/client` and deadhop's [Python](https://github.com/deadhop/client-py),
+[Go](https://github.com/deadhop/client-go) and [Rust](https://github.com/deadhop/client-rs) clients do. Through relays that never
+ask, nothing changes.
 
 A non-operator calling `create_invoice` must mine NIP-13 proof of work into the signed
-request event: add a `["nonce", "<counter>", "<target bits>"]` tag and vary the counter until
+request event. Add a `["nonce", "<counter>", "<target bits>"]` tag and vary the counter until
 the event id has at least `pow_bits` leading zero bits. The dashboard's `src/lib/pow.ts` is a
 working implementation that wraps any signer.
 
@@ -209,7 +210,7 @@ the key or the service has it off); the shape of every public answer is unchange
 ## Checks
 
 While the [spam shield](./configuration.md#spam-shield) is up, a public `create_invoice` without
-a pass fails with `capacity`, and `data.challenge` holds a check:
+a pass fails with `capacity`, and `data.challenge` holds a check, as in this example.
 
 ```json
 {
@@ -234,17 +235,19 @@ a pass fails with `capacity`, and `data.challenge` holds a check:
 }
 ```
 
-Send the same `create_invoice` again, in a new request event, with `challenge`:
+Send the same `create_invoice` again, in a new request event, with `challenge`. There are two
+routes.
 
-- **Work route** (`{ token, nonce }`), for apps and agents: find a `nonce` (1 to 16 lowercase
-  hex characters, a big-endian 64-bit number) such that SHA-256 of the token's bytes
-  (base64url-decoded) followed by the nonce's 8 bytes has at least `work_bits` leading zero
-  bits.
-- **Puzzle route** (`{ token, nonce, answer }`), for people: the puzzle's answer, with work of the
-  puzzle's own `work_bits`.
+The work route (`{ token, nonce }`) is for apps and agents. Find a `nonce` (1 to 16 lowercase
+hex characters, a big-endian 64-bit number) such that SHA-256 of the token's bytes
+(base64url-decoded) followed by the nonce's 8 bytes has at least `work_bits` leading zero
+bits.
 
-A puzzle is a 2-bit greyscale bitmap: 4 pixels a byte, row by row, the first pixel in the top two
-bits. Each pixel is a level from 0 (background) to 3 (ink).
+The puzzle route (`{ token, nonce, answer }`) is for people. It takes the puzzle's answer, with
+work of the puzzle's own `work_bits`.
+
+A puzzle is a 2-bit greyscale bitmap, 4 pixels a byte, row by row, with the first pixel in the
+top two bits. Each pixel is a level from 0 (background) to 3 (ink).
 
 | `kind` | `input` | Answer |
 | --- | --- | --- |
@@ -253,12 +256,12 @@ bits. Each pixel is a level from 0 (background) to 3 (ink).
 | `odd` | `choose` (`tiles`: 12 bitmaps, choose 2) | the two tile numbers, 0 to 11, as `a,b` |
 | `count` | `number` | how many filled shapes of the kind in `of` |
 
-- **One try per token.** A token is bound to the key that asked and can be tried once. A wrong
-  or late answer gets a new challenge with `retry: true`.
-- **A pass.** Passing lets the same key create invoices unchecked for `pass_secs`, or for
-  `pass_invoices` invoices, whichever ends first.
-- **When `work_bits` or `puzzle` is missing,** the operator turned that route off.
-- **`capacity` without a challenge** means the backstop refused: try later.
+A token is bound to the key that asked and can be tried once. A wrong or late answer gets a new
+challenge with `retry: true`. Passing lets the same key create invoices unchecked for
+`pass_secs`, or for `pass_invoices` invoices, whichever ends first.
+
+When `work_bits` or `puzzle` is missing, the operator turned that route off. `capacity` without
+a challenge means the backstop refused, and the caller should try later.
 
 The deadhop clients and widgets handle all of this.
 

@@ -9,11 +9,11 @@ These steps follow Coinkite's [COLDCARD documentation](https://coldcard.com/docs
 
 ## 1. The account
 
-COLDCARD names BIP-84 **Segwit (BIP-84)** in its menus. There is nothing to create: the account number is chosen when you export, and is 0 unless you pick another ([derivation paths](https://coldcard.com/docs/paths/), *Multiple Accounts*).
+COLDCARD names BIP-84 **Segwit (BIP-84)** in its menus. There is nothing to create. The account number is chosen when you export, and is 0 unless you pick another ([derivation paths](https://coldcard.com/docs/paths/), *Multiple Accounts*).
 
 ### An account only for deadhop
 
-If you already receive on account 0, in any wallet paired with this COLDCARD, export account 1 for deadhop. The exports below ask before they start: press **1**, then enter the number ([descriptor export](https://coldcard.com/docs/descriptor_export/)). **Export XPUB** asks the same way (from the firmware's source). The companion wallet that watches the payments must use the same account. Write the number down: the device keeps no list of accounts.
+If you already receive on account 0, in any wallet paired with this COLDCARD, export account 1 for deadhop. The exports below ask before they start. Press **1**, then enter the number ([descriptor export](https://coldcard.com/docs/descriptor_export/)). **Export XPUB** asks the same way (from the firmware's source). The companion wallet that watches the payments must use the same account. Write the number down, because the device keeps no list of accounts.
 
 ## 2. Export the account key
 
@@ -22,8 +22,8 @@ If you already receive on account 0, in any wallet paired with this COLDCARD, ex
 Or **Advanced/Tools → Export Wallet → Generic JSON** writes `coldcard-export.json`. Use its `bip84.xpub` value. Its `bip84.first` is the first address, for step 4 ([format](https://github.com/Coldcard/firmware/blob/master/docs/generic-wallet-export.md)).
 
 ::: danger Not these
-- **The top-level `"xpub"`** in `coldcard-export.json`, or anything labelled **Master XPUB**: that is the master key.
-- **Dump Summary**: its BIP-84 line is the key one level above the account (`m/84'/0'`).
+- **The top-level `"xpub"`** in `coldcard-export.json`, or anything labelled **Master XPUB**. That is the master key.
+- **Dump Summary**. Its BIP-84 line is the key one level above the account (`m/84'/0'`).
 
 deadhop would accept both and make addresses your wallets never show.
 :::
@@ -38,8 +38,8 @@ DEADHOP_XPUB=xpub6…
 
 ## 4. Compare the first address on the device
 
-**Address Explorer**, choose the **Segwit… bc1** type: the first entry is index 0, on the COLDCARD's own screen ([address explorer](https://coldcard.com/docs/address-explorer/)). If you use a BIP-39 passphrase, apply it first. The address must match deadhop's logged one.
+Open **Address Explorer** and choose the **Segwit… bc1** type. The first entry is index 0, on the COLDCARD's own screen ([address explorer](https://coldcard.com/docs/address-explorer/)). If you use a BIP-39 passphrase, apply it first. The address must match deadhop's logged one.
 
 ## 5. The gap limit
 
-Set it in the wallet app you pair the COLDCARD with. Coinkite's guide for [COLDCARD with Sparrow](https://coldcard.com/guides/wallets/coldcard-sparrow-wallet-setup) sets the wallet up; then raise the gap limit as in [Sparrow](./sparrow.md#_5-raise-the-gap-limit).
+Set it in the wallet app you pair the COLDCARD with. Coinkite's guide for [COLDCARD with Sparrow](https://coldcard.com/guides/wallets/coldcard-sparrow-wallet-setup) sets the wallet up. Then raise the gap limit as in [Sparrow](./sparrow.md#_5-raise-the-gap-limit).

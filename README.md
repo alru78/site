@@ -32,7 +32,8 @@ Two sites build into one folder:
   the [relay](https://github.com/deadhop/relay), the [wallet](https://github.com/deadhop/wallet)
   and [the stack](https://github.com/deadhop/stack).
 
-Doc fixes for any component come here, not to the component's repository.
+Send doc fixes for any component to this repository. The component repositories do not hold
+their docs.
 
 ```mermaid
 flowchart LR

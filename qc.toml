@@ -1,0 +1,10 @@
+# The prose gate (https://github.com/deadhop/qc): `qc prose` scores this
+# repository's Markdown with slop-guard. CI fails below these minimums.
+[prose]
+min_score = 90
+file_min_score = 75
+
+[[prose.allow]]
+path = "docs/deployment.md"
+finding = "bullet_density"
+reason = "The production checklist is meant to be ticked off item by item before the first payment."

@@ -73,19 +73,20 @@ are NIP-44 encrypted in gift wraps), but it sees metadata: that a key received a
 and its rough size. On a public relay, anyone can also subscribe to your service's key, or to a
 client's key, and watch the same.
 
-The recommended setup:
+The recommended setup starts with running [deadhop relay](./relay/index.md) for your service
+and listing it in `DEADHOP_RELAYS`. It delivers each message only to a connection that proved,
+with NIP-42 AUTH, the key the message is addressed to, so other subscribers see nothing. See its
+[quick start](./relay/quickstart.md).
 
-- **Run [deadhop relay](./relay/index.md) for your service** and list it in `DEADHOP_RELAYS`. It
-  delivers each message only to a connection that proved, with NIP-42 AUTH, the key the message
-  is addressed to, so other subscribers see nothing. See its [quick start](./relay/quickstart.md).
-- **Reach it over Tor.** Serve the relay as an onion service ([Tor, I2P and FIPS](./relay/networks.md))
-  and list its `ws://….onion` address, with `DEADHOP_PROXY=socks5://127.0.0.1:9050` (see
-  [Proxy](#proxy)), so the relay never learns the service's IP address. Browsers cannot dial
-  an onion address: give your pages and the dashboard the same relay's `wss://` address. One
-  relay serves both, and a message sent on one reaches its recipient on the other.
-- **Keep a public relay or two as a fallback.** They work, and the service sends each reply to
-  every relay. The trade-off is that their operators, and anyone subscribed to your keys there,
-  see the metadata above.
+Then reach that relay over Tor. Serve it as an onion service ([Tor, I2P and FIPS](./relay/networks.md))
+and list its `ws://….onion` address, with `DEADHOP_PROXY=socks5://127.0.0.1:9050` (see
+[Proxy](#proxy)), so the relay never learns the service's IP address. Browsers cannot dial
+an onion address, so give your pages and the dashboard the same relay's `wss://` address. One
+relay serves both, and a message sent on one reaches its recipient on the other.
+
+Keep a public relay or two as a fallback. They work, and the service sends each reply to
+every relay. The trade-off is that their operators, and anyone subscribed to your keys there,
+see the metadata above.
 
 See [What relays can see](./security.md#what-relays-can-see) for what remains in every setup.
 
@@ -93,41 +94,42 @@ See [What relays can see](./security.md#what-relays-can-see) for what remains in
 
 Nostr keys cost nothing and requests arrive through relays, so the service cannot tell one sender
 from another. Instead of fixed limits that a single spammer can use up for everyone, it watches the
-whole service against its own usual traffic:
+whole service against its own usual traffic. It watches three signals.
 
-- **the request rate:** verified invoice requests in the last 15 minutes, against an average it
-  learns in calm hours (never below 20 an hour). On its first start, an upgrade included, it begins
-  from the last week's invoices, and an hour you hold it lowered teaches it too;
-- **the unpaid share:** invoices 15 to 75 minutes old that received nothing;
-- **the watch load:** watched invoices against `DEADHOP_MAX_OPEN_INVOICES`.
+The first is the request rate, meaning verified invoice requests in the last 15 minutes, compared
+with an average it learns in calm hours (never below 20 an hour). On its first start, an upgrade
+included, it begins from the last week's invoices, and an hour you hold it lowered teaches it too.
+The second is the unpaid share, the invoices 15 to 75 minutes old that received nothing. The
+third is the watch load, the watched invoices compared with `DEADHOP_MAX_OPEN_INVOICES`.
 
 When they say spam, the shield goes up. A public request without a pass then gets a **check**
-instead of an invoice: the error `capacity`, with the challenge in `data.challenge`. A person
+instead of an invoice. That is the error `capacity`, with the challenge in `data.challenge`. A person
 solves a small puzzle, drawn by this server with no third party. An app or agent does a little
-proof of work instead, and so can a person who can't see the puzzle. Passing gives that key a pass:
-`DEADHOP_SHIELD_PASS_SECS`, or `DEADHOP_SHIELD_PASS_INVOICES` invoices, whichever ends first.
+proof of work instead, and so can a person who can't see the puzzle. Passing gives that key a pass for
+`DEADHOP_SHIELD_PASS_SECS`, or for `DEADHOP_SHIELD_PASS_INVOICES` invoices, whichever ends first.
 While the spam goes on, the work asked for rises a bit at a time, up to 28 bits. The shield lowers
 itself after `DEADHOP_SHIELD_COOLDOWN_SECS` of quiet. Operators are never checked.
 
-What it does and doesn't do:
+The shield puts a price on spam, and it does not stop a spammer who pays it. Every fake invoice
+now costs work, and more the longer the spam lasts. A determined attacker with GPUs, or with a
+captcha-solving service, can still pay it. Honest customers are slowed down for a few seconds
+instead of turned away.
 
-- **It is a price, not a wall.** Every fake invoice now costs work, and more the longer the spam
-  lasts. A determined attacker with GPUs, or with a captcha-solving service, can still pay it. Honest
-  customers are slowed down for a few seconds instead of turned away.
-- **The limits stay as a backstop.** `DEADHOP_MAX_OPEN_INVOICES` still refuses everyone once that
-  many invoices are watched, to keep polling cheap.
-- **Older apps fail only during an attack.** An app or widget that doesn't know about checks
-  shows "The service is busy" while the shield is up, and works as before otherwise. The deadhop
-  clients and widgets from this release handle checks: the widgets show the puzzle, and the Python,
-  Go and Rust clients do the work on their own.
+The limits stay as a backstop. `DEADHOP_MAX_OPEN_INVOICES` still refuses everyone once that
+many invoices are watched, to keep polling cheap.
+
+Older apps fail only during an attack. An app or widget that doesn't know about checks
+shows "The service is busy" while the shield is up, and works as before otherwise. The deadhop
+clients and widgets from this release handle checks. The widgets show the puzzle, and the Python,
+Go and Rust clients do the work on their own.
 
 The dashboard shows the shield on its Overview, explains it under **Spam shield**, and lets you hold
 it up or down for a while.
 
 ![A check in the payment widget: type the five characters](/shield/check-characters-light.webp)
 
-The puzzles are drawn by this server as small pictures; the kind is picked at random from the ones
-left on (characters, turn it upright, odd ones out, count):
+The puzzles are drawn by this server as small pictures. The kind is picked at random from the
+ones left on (characters, turn it upright, odd ones out, count).
 
 ![Odd ones out, dark](/shield/check-odd-dark.webp)
 
@@ -143,22 +145,22 @@ left on (characters, turn it upright, odd ones out, count):
 
 ## Address reuse
 
-**Off by default, and best left off.** With `DEADHOP_ADDRESS_POOL` (or **Settings › Address reuse**
+Address reuse is off by default, and best left off. With `DEADHOP_ADDRESS_POOL` (or **Settings › Address reuse**
 in the dashboard), the service hands out the same small pool of addresses again and again instead
-of a new one for every invoice. Bitcoin payments are public forever, so:
+of a new one for every invoice. Bitcoin payments are public forever, which has four consequences.
 
-1. **Customers can add up your sales.** Anyone who paid you once can type the address into a
-   public website and see every other payment to it: how much, and when.
-2. **Your customers get linked to each other.** Everyone who paid the same address is tied
+1. Customers can add up your sales. Anyone who paid you once can type the address into a
+   public website and see every other payment to it, with how much and when.
+2. Your customers get linked to each other. Everyone who paid the same address is tied
    together on the public record, for good.
-3. **A very late payment can count for the wrong order.** Each address holds one open invoice at a
+3. A very late payment can count for the wrong order. Each address holds one open invoice at a
    time and goes back to the pool `DEADHOP_LATE_GRACE_SECS` after its invoice ends. Each invoice
    counts only payments made after it took the address (the history of a free address is
    re-read every poll, so only a payment in the last few seconds before it is handed out can slip
    through). If someone pays an old invoice after its
    address went to a new customer, the money is counted for the new customer's invoice. You still
    get the money; your records get it wrong.
-4. **Turning it off later does not hide what was seen.**
+4. Turning it off later does not hide what was seen.
 
 ![Turning on address reuse: each consequence must be ticked first](/shield/12-reuse-dialog-ticked-light.webp)
 
@@ -168,19 +170,21 @@ and replaced. When every pool address is busy, new invoices get new addresses as
 
 ## Address recycling
 
-An invoice nobody pays leaves an address nobody ever paid. Handing that address to a later invoice links nothing on the public record, and it keeps the indices in use low, so the gap your wallet has to look across stays small ([the gap limit](./watch-only.md#the-gap-limit)).
+An invoice nobody pays leaves an address nobody ever paid. Handing that address to a later invoice links no payments together, and it keeps the indices in use low, so the gap your wallet has to look across stays small ([the gap limit](./watch-only.md#the-gap-limit)).
 
-- **Spam addresses, on by default** (`DEADHOP_RECYCLE_SPAM`). Invoices made through the public path while the [spam shield](#spam-shield) was up, and never paid, give their address back once the late-payment grace is over (`DEADHOP_LATE_GRACE_SECS`, a day by default). A flood of unpaid invoices then costs a bounded number of addresses instead of thousands a day.
-- **Every unpaid address, off by default** (`DEADHOP_RECYCLE_UNPAID`). Any invoice nobody paid gives its address back after the grace and a further quarantine (`DEADHOP_RECYCLE_QUARANTINE_SECS`, a week): 8 days after it expired, with the defaults. Turning it on needs the acknowledgement, in the environment or in **Settings › Abuse protection**.
+Two rules decide which addresses come back.
 
-Before an address goes out again, the service checks that it still has no history at all. One that ever received anything, however late, is never recycled. The oldest addresses go first. Operators' invoices are only recycled under the second rule.
+Spam addresses are recycled by default (`DEADHOP_RECYCLE_SPAM`). Invoices made through the public path while the [spam shield](#spam-shield) was up, and never paid, give their address back once the late-payment grace is over (`DEADHOP_LATE_GRACE_SECS`, a day by default). A flood of unpaid invoices then costs a bounded number of addresses instead of thousands a day.
+Recycling every unpaid address is off by default (`DEADHOP_RECYCLE_UNPAID`). With it on, any invoice nobody paid gives its address back after the grace and a further quarantine (`DEADHOP_RECYCLE_QUARANTINE_SECS`, a week), which is 8 days after it expired with the defaults. Turning it on needs the acknowledgement, in the environment or in **Settings › Abuse protection**.
 
-What it costs:
+Before an address goes out again, the service checks that it still has no history at all. One that ever received anything, even long after its invoice ended, is never recycled. The oldest addresses go first. Operators' invoices are only recycled under the second rule.
 
-1. **A very late payment can count for a later order.** If the first customer pays after the address went to someone else, the money counts toward the new invoice. You still get it. The new invoice's page in the dashboard names the drop that had the address first, and points out a payment that matches that drop's amount.
-2. **The first customer has seen the address.** If they look it up later on a public website, they can see that someone paid it, how much and when. Not who.
+Recycling has two costs.
 
-This differs from [address reuse](#address-reuse): reuse hands out addresses that were paid, so payments get linked on the public record. Recycling only ever hands out addresses nobody paid.
+1. A very late payment can count for a later order. If the first customer pays after the address went to someone else, the money counts toward the new invoice. You still get it. The new invoice's page in the dashboard names the drop that had the address first, and points out a payment that matches that drop's amount.
+2. The first customer has seen the address. If they look it up later on a public website, they can see that someone paid it, how much and when. Not who.
+
+This differs from [address reuse](#address-reuse). Reuse hands out addresses that were paid, so payments to them get linked for anyone to see. Recycling only ever hands out addresses nobody paid.
 
 ![The dashboard's totals: 1 address handed out again, never paid](/recycling/overview-light.webp)
 
@@ -217,7 +221,7 @@ them all.
 ## Electrum over TLS
 
 For an Electrum server that is not on this machine, use its TLS port and pin its
-certificate:
+certificate.
 
 ```sh
 deadhop fingerprint node.lan:50002     # prints the certificate's SHA-256 and the settings below
@@ -252,24 +256,25 @@ lifetime longer than `DEADHOP_DEFAULT_EXPIRY_SECS`.
 
 ## Startup checks
 
-- **Keys.** On first start the service creates one Nostr key per purpose in `<data dir>`
-  (mode `0600`) and writes the public keys beside them. `server.nsec` / `server.pubkey` is
-  the public invoices key: it serves `get_info`, `create_invoice` and `get_invoice`, it is
-  the one apps and customers use, and the only one that is announced. `admin.nsec` /
-  `admin.pubkey` is the administration key: it serves every tool to operators only and is
-  never announced (`deadhop pubkey admin` prints it). The Network tab can give a relay to
-  some keys only, and send one key's relays another way with a rule for that key or a default
-  route of its own; the default is every key. A key left with no relay, or with every relay
-  blocked, is refused, and the administration key keeps one relay from `DEADHOP_RELAYS`. The service refuses to
-  start if a key file is readable by others.
-- **Chain.** It refuses to start if the Electrum server's genesis block does not match
-  `DEADHOP_NETWORK`.
-- **Warnings.** It logs a warning for a remote Electrum server, weak proof of work with
-  public invoicing on, and `ws://` relays on mainnet.
-- **First address.** It logs the receive address at index 0. Confirm that your wallet shows
-  that exact address before taking real payments. A wrong account key (for example BIP-49
-  instead of BIP-84) still produces valid addresses, but your wallet will not show payments
-  to them.
+On first start the service creates one Nostr key per purpose in `<data dir>`
+(mode `0600`) and writes the public keys beside them. `server.nsec` / `server.pubkey` is
+the public invoices key. It serves `get_info`, `create_invoice` and `get_invoice`, it is
+the one apps and customers use, and it is the only one that is announced. `admin.nsec` /
+`admin.pubkey` is the administration key. It serves every tool to operators only and is
+never announced (`deadhop pubkey admin` prints it). The Network tab can give a relay to
+some keys only, and send one key's relays another way with a rule for that key or a default
+route of its own; the default is every key. A key left with no relay, or with every relay
+blocked, is refused, and the administration key keeps one relay from `DEADHOP_RELAYS`. The service refuses to
+start if a key file is readable by others.
+
+It also refuses to start if the Electrum server's genesis block does not match
+`DEADHOP_NETWORK`. It logs a warning for a remote Electrum server, for weak proof of work with
+public invoicing on, and for `ws://` relays on mainnet.
+
+Finally it logs the receive address at index 0. Confirm that your wallet shows
+that exact address before taking real payments. A wrong account key (for example BIP-49
+instead of BIP-84) still produces valid addresses, but your wallet will not show payments
+to them.
 
 ## Example
 
@@ -293,15 +298,19 @@ A proxy counts as reachable when a tunnel through it can be opened to at least o
 relay. Every proxy is probed once a minute, and the result is on the Overview and in
 `get_health` (`proxy_pool`).
 
-**Where relays go.** The rules are checked from the top, and the first one that matches a
-relay (for that key) decides its route. A rule points at one destination: a proxy, a group,
-direct, or block. The **default route** is the last rule, "Everything else": where the
-relays that no rule matches go, pointing at a destination like any rule. A key can have a
+### Where relays go
+
+The rules are checked from the top, and the first one that matches a
+relay (for that key) decides its route. A rule points at one destination, which is a proxy, a group,
+direct, or block. The **default route** is the last rule, "Everything else". It is where the
+relays that no rule matches go, and it points at a destination like any rule. A key can have a
 default route of its own. A default route that blocks makes a rules-only setup. With no
 proxy, the default route is direct; the first proxy added in the dashboard becomes the
 default route (the page says so, and it can be changed in the last row of Rules).
 
-**Groups.** A group is two or more proxies, in order, and a strategy that picks one of them.
+### Groups
+
+A group is two or more proxies, in order, and a strategy that picks one of them.
 A proxy joins a group only when you put it there, so a proxy added for one rule (Tor for
 `*.onion`) never rotates with the others. At most 8 groups.
 
@@ -311,7 +320,7 @@ A proxy joins a group only when you put it there, so a proxy added for one rule 
 | Round robin | The group's reachable proxies in turn, one change every interval (`rotate_secs`), never per connection. |
 | Chaos | A random other reachable proxy after a random time between a shortest and a longest interval (for example 5 to 15 minutes). |
 
-There is no "off" strategy: pointing the default route (or a rule) at one proxy is off.
+There is no "off" strategy. Pointing the default route (or a rule) at one proxy turns rotation off.
 Nothing rotates, and while that proxy is down the offline policy (or the rule's fallback)
 applies, so the address relays see never changes.
 
@@ -320,14 +329,18 @@ are at least a minute. Round robin and chaos need two reachable proxies in the g
 only one, rotation is **suspended** and that proxy keeps carrying traffic until a second one
 is back.
 
-**Fallbacks.** A rule through a proxy or a group says what its relays do while it has
+### Fallbacks
+
+A rule through a proxy or a group says what its relays do while it has
 nothing reachable: *stay offline* (the default; a rule through one proxy keeps retrying
 it), *follow the offline policy* (as the default route does), or *another destination*
 (and if that has nothing reachable either, the offline policy decides). The dashboard says
 when a route can end in a direct connection. Tor and I2P relays are never connected
-directly: a rule for them cannot go, or fall back, direct.
+directly, so a rule for them cannot go, or fall back, direct.
 
-**When nothing is reachable**, `DEADHOP_PROXY_OFFLINE` (or the setting in the dashboard)
+### When nothing is reachable
+
+`DEADHOP_PROXY_OFFLINE` (or the setting in the dashboard)
 decides what happens to the relays of the default route, and of rules that follow the
 offline policy, until a proxy returns. The service checks the proxies all the while, so it
 recovers by itself.
@@ -339,7 +352,9 @@ recovers by itself.
 | `invoicing_only` | connect straight for the public invoices key; the administration key stays off |
 | `open` | connect straight for every key |
 
-**Settings saved before groups.** Saved settings from an earlier version convert by
+### Settings saved before groups
+
+Saved settings from an earlier version convert by
 themselves at the first start, and routing stays exactly as it was. The proxies that were
 "in the default route" become a group "Default" with the old strategy and intervals (or,
 with one proxy or the strategy off, the default route points at that proxy). Proxies kept
@@ -349,19 +364,23 @@ fallback to that destination. The old saved settings stay in the database, under
 `settings_pre_groups`. A client that still sends `mode`, `rotate_secs`, `chaos_min_secs`,
 `chaos_max_secs`, or proxies with `pool` or `keys`, is refused with an error that names
 what replaced them. After upgrading, do not start an older version against the same data
-directory: it cannot read the new shape and would drop the saved settings.
+directory. It cannot read the new shape and would drop the saved settings.
 
-**Saved routes name the environment's proxies by position.** The proxies from
+### Environment proxies by position
+
+Saved routes name the environment's proxies by position. The proxies from
 `DEADHOP_PROXY` and `DEADHOP_PROXIES` are `env1`, `env2`, … in that order, and saved
 groups, default routes and rules refer to them by those ids. Reordering the variables
-changes which proxy each id is; removing one leaves a saved route pointing at nothing. When
+changes which proxy each id is, and removing one leaves a saved route pointing at nothing. When
 the saved proxy settings no longer fit the environment, the service starts with the
 environment's proxies instead, keeps every other saved setting, says so in health, and
 keeps the saved proxy settings aside under `settings_dropped_proxies`.
 
-**Transparent proxy.** If you have set up a transparent proxy yourself (the host's
+### Transparent proxy
+
+If you have set up a transparent proxy yourself (the host's
 routing, a Tor gateway, a VPN), tell the service with `DEADHOP_TRANSPARENT_PROXY=true`
 or the toggle on the Network tab. It then does not probe or use any proxy, and the privacy audit
-reports that it cannot check the path. There is no check on purpose: there are too many
+reports that it cannot check the path. There is no check, on purpose. There are too many
 ways to build one, and nothing in this process could tell them apart. The proxies, groups
 and rules stay saved but inactive. A wrong claim leaks the address, so `DEADHOP_PROXY_LOCKED` covers it.

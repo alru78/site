@@ -29,23 +29,23 @@ document is [`SECURITY.md` in deadhop/server](https://github.com/deadhop/server/
 
 The core idea holds up: a payment service that only makes outbound connections to Nostr
 relays has no network address to attack, and with a watch-only wallet a full compromise of
-the service cannot spend funds. That stays true when the wallet is generated for you: the
+the service cannot spend funds. That stays true when the wallet is generated for you, because the
 recovery phrase is kept by a separate container with no network (see open risk 11).
 
-What the idea does **not** give you for free:
+The idea does **not** solve everything. The attack surface moves from "an HTTP server" to "a
+message handler anyone can write to". Anyone who knows the service's public key can send it
+requests, so denial of service is still possible in a different form.
 
-- The attack surface moves from "an HTTP server" to "a message handler anyone can write
-  to". Anyone who knows the service's public key can send it requests. Denial of service
-  is still possible; it just looks different.
-- The service believes its Electrum server completely. Whoever runs that server, or can
-  tamper with the connection to it, decides which invoices look paid.
-- Proof of work slows abuse down but is cheap for a determined attacker. Public invoicing
-  can be degraded by someone willing to spend a little CPU.
+The service believes its Electrum server completely. Whoever runs that server, or can tamper
+with the connection to it, decides which invoices look paid.
+
+Proof of work slows abuse down but is cheap for a determined attacker. Public invoicing can be
+degraded by someone willing to spend a little CPU.
 
 No way was found for a non-operator to read operator data, forge an identity, or redirect
 a payment. An independent code review found three high-severity problems (two denial of
 service, one trust issue). Both denial-of-service problems are fixed and covered by tests
-that reproduce the attack; the trust issue is inherent to using an Electrum server and is
+that reproduce the attack; the trust issue comes with using an Electrum server and is
 mitigated and documented below.
 
 ## How this analysis was done
@@ -63,15 +63,14 @@ Not done: an independent review of the remote-management code added on 2026-11-1
 (`contextvm-sdk`, `rmcp`, `nostr-sdk`, `rusqlite`, `bitcoin`), or testing on mainnet at
 volume. On mainnet it has so far been run only by its maintainer, with small real payments
 (by 2026-12-01: invoices created and one payment of 16,335 sats received). Treat this as a
-careful first review, not a certification.
+careful first review. It is not a certification.
 
 ## What is being protected
 
-1. **Funds.** Payments must reach addresses only the merchant can spend from.
-2. **Accounting.** An invoice is `confirmed` only if the full amount really is confirmed.
-3. **Availability.** Honest customers can create and pay invoices; payments are noticed.
-4. **Privacy.** Invoice contents and the service's network location stay private.
-5. **Keys.** The service's Nostr key, and the operator's.
+Payments must reach addresses only the merchant can spend from. An invoice is `confirmed`
+only if the full amount really is confirmed. Honest customers can create and pay invoices, and
+payments are noticed. Invoice contents and the service's network location stay private. The
+service's Nostr key and the operator's key stay secret.
 
 ## Who might attack, and what they can do
 
@@ -87,12 +86,9 @@ careful first review, not a certification.
 ## What relays can see
 
 Content is always end-to-end encrypted: every request and reply is NIP-44 encrypted inside a
-NIP-59 gift wrap, and plaintext requests are refused. What a relay, or someone subscribed on it,
-can still see is metadata:
-
-- that a key received a message, and when;
-- its rough size;
-- for the relay itself, the IP address of each connection.
+NIP-59 gift wrap, and plaintext requests are refused. A relay, or someone subscribed on it,
+can still see metadata. They see that a key received a message, when, and its rough size. The
+relay itself also sees the IP address of each connection.
 
 On a public relay anyone can subscribe to the service's public key and watch when requests
 arrive and how big they are, and subscribe to a client's key to watch its replies. An
@@ -100,7 +96,7 @@ operator's key is long-lived, so its traffic can be followed over time.
 
 **The service speaks only ephemeral gift wraps** (kind 21059). Relays forward them and do not
 keep them, so no relay holds a copy of a request or a reply to decrypt later if a key ever
-leaks. Persistent gift wraps (kind 1059) are ignored: a client that sends only those gets no
+leaks. Persistent gift wraps (kind 1059) are ignored, so a client that sends only those gets no
 answer. deadhop's own clients send only kind 21059.
 
 **Recommended:** run [deadhop relay](./relay/index.md) for your service. It delivers each
@@ -110,22 +106,22 @@ message is addressed to, so other subscribers see nothing (see its
 ([Tor, I2P and FIPS](./relay/networks.md)), so the relay does not learn the service's IP address
 either. deadhop's clients answer the AUTH challenge with their session key (with a
 browser-extension or remote signer, that is one more signature request per relay connection).
-Public relays remain fine as a fallback; the trade-off is that their operators and
+Public relays remain fine as a fallback, though their operators and
 subscribers see the metadata above. See [Choosing relays](./configuration.md#choosing-relays).
 
-What remains in every setup:
+Two limits remain in every setup. A relay you use always sees timing, sizes and the address
+that connects to it. Running the relay yourself makes that observer you, and Tor hides the
+address.
 
-- A relay you use always sees timing, sizes and the address that connects to it. Running the
-  relay yourself makes that observer you; Tor hides the address.
-- NIP-44 has no forward secrecy. A message someone recorded in transit could be decrypted if
-  the recipient's key later leaked. Ephemeral gift wraps keep relays from storing copies; they
-  cannot stop a relay from recording one.
+NIP-44 has no forward secrecy. A message someone recorded in transit could be decrypted if the
+recipient's key later leaked. Ephemeral gift wraps keep relays from storing copies, but they
+cannot stop a relay from recording one.
 
 ## The design claims, one by one
 
 **"Attackers have no IP or obvious attack surface."** Mostly true. There is no listening
 socket and nothing to port-scan. The surface that remains is the request handler, reachable
-by anyone who knows the public key. That handler takes nineteen typed tools (fourteen of them operator-only); every parameter
+by anyone who knows the public key. That handler takes nineteen typed tools (fourteen of them operator-only). Every parameter
 struct rejects unknown fields, every SQL statement is parameterised, and internal error
 text never reaches callers.
 
@@ -147,14 +143,15 @@ answer is about the invoice and amount that were asked for.
 
 **"Proof of work slows DDoS and sybil attacks."** Partly. It works as designed for what it
 is attached to (creating invoices), and it is bound to the caller's key, to this service
-and to a single use. Two limits:
+and to a single use. It has two limits.
 
-- It does not protect the layer below. Before the service can check any proof of work it
-  has to download and decrypt the event. Flooding protection for that layer belongs on the
-  relay (rate limits, NIP-42 authentication, NIP-13 minimum difficulty), which is another
-  reason to run your own.
-- At the default 20 bits a request costs about a second in a browser and a few
-  milliseconds on native hardware. It is a speed bump, not a wall. See "Open risks".
+It does not protect the layer below. Before the service can check any proof of work it has
+to download and decrypt the event. Flooding protection for that layer belongs on the relay
+(rate limits, NIP-42 authentication, NIP-13 minimum difficulty), which is another reason to
+run your own.
+
+At the default 20 bits a request costs about a second in a browser and a few milliseconds on
+native hardware. It slows an attacker down but does not stop one. See "Open risks".
 
 ## Findings and their status
 
@@ -221,27 +218,28 @@ These are not bugs to fix later so much as properties of the design. Decide on e
 
 2. **Public invoicing can be slowed, and denied by a funded attacker.** Nostr keys are free and
    relays hide addresses, so there is no per-sender limit. The [spam shield](./configuration.md#spam-shield)
-   makes every invoice cost something instead:
-   - While it is up, a request needs a pass, a solved puzzle plus a little work, or about 16 M
-     hashes of work (24 bits).
-   - The work rises while spam continues, up to 28 bits, and a pass covers at most 3 invoices.
-   - Honest customers wait a few seconds instead of being refused.
+   makes every invoice cost something instead. While it is up, a request needs a pass, a solved
+   puzzle plus a little work, or about 16 M hashes of work (24 bits). The work rises while spam
+   continues, up to 28 bits, and a pass covers at most 3 invoices. Honest customers wait a few
+   seconds instead of being refused.
 
-   What it cannot stop:
-   - **Paying the price.** Self-hosted puzzles slow down scripts, not image-recognition models or
-     captcha-solving services. Work is cheap on GPUs. Someone willing to pay can still fill the
-     backstop (`DEADHOP_MAX_OPEN_INVOICES` watched invoices), and then the public is refused until
-     those leave the watched window.
-   - **Holding the shield up.** At low traffic, about a hundred verified requests an hour keep it
-     up. Customers then pass a check, and apps that cannot answer checks fail while it lasts.
+   The shield cannot stop an attacker who pays the price. Self-hosted puzzles slow down
+   scripts. They do not slow image-recognition models or captcha-solving services, and work is
+   cheap on GPUs. Someone willing to pay can still fill the backstop
+   (`DEADHOP_MAX_OPEN_INVOICES` watched invoices), and then the public is refused until those
+   leave the watched window.
 
-   Operator invoicing is unaffected, so the most robust setup for a shop is still public
+   It also cannot stop someone holding the shield up. At low traffic, about a hundred verified
+   requests an hour keep it up. Customers then pass a check, and apps that cannot answer checks
+   fail while it lasts.
+
+   Operator invoicing is unaffected, so the setup that holds up best for a shop is still public
    invoicing **off**, with the shop's back end holding an operator key.
 
 3. **Address gap.** Every invoice uses the next address, paid or not. Wallets only look a
    limited number of unused addresses ahead (often 20). With many unpaid invoices, a real
    payment can land beyond that and not show in your wallet until you raise its gap limit.
-   The funds are safe; they are just not displayed. Raise the gap limit in your wallet. The
+   The funds are safe and only hidden from view. Raise the gap limit in your wallet. The
    backstop bounds growth to about `DEADHOP_MAX_OPEN_INVOICES` addresses per watched window
    (the default expiry plus `DEADHOP_LATE_GRACE_SECS`). [Address reuse](./configuration.md#address-reuse)
    bounds it to the pool's size, at a real cost to privacy.
@@ -254,7 +252,7 @@ These are not bugs to fix later so much as properties of the design. Decide on e
    addresses it has not handed out yet; neither catches a payment made after the invoice.
    Give deadhop an [account of its own](./watch-only.md#an-account-of-its-own).
 
-5. **Unconfirmed payments can vanish.** `detected` means seen, not paid. Release goods on
+5. **Unconfirmed payments can vanish.** `detected` means the payment has been seen. It may not be paid yet. Release goods on
    `confirmed`, and use more than one confirmation for amounts worth a miner's effort.
 
 6. **Whoever serves the dashboard is trusted by its users.** A tampered page or
@@ -269,12 +267,12 @@ These are not bugs to fix later so much as properties of the design. Decide on e
 
 8. **Relays see metadata.** Message timing, sizes and client IP addresses are visible to
    relays even though contents are not. On public relays, anyone subscribed to a key sees
-   the timing and sizes of its messages too; deadhop relay delivers each message only to its
+   the timing and sizes of its messages too. deadhop relay delivers each message only to its
    authenticated recipient. See [What relays can see](#what-relays-can-see).
 
 9. **~~Restart forgets the replay cache.~~ Closed.** The ids of used request events
    are now stored in the database until they can no longer be accepted, so a captured
-   request cannot be replayed after a restart either. The original note: a request event still inside its 10-minute
+   request cannot be replayed after a restart either. The original note said that a request event still inside its 10-minute
    freshness window can be replayed once after a restart. The rate limits still apply.
 
 10. **Database growth is bounded but never pruned.** The backstop allows about
@@ -294,19 +292,19 @@ These are not bugs to fix later so much as properties of the design. Decide on e
 12. **The sweeper holds the spending keys on a networked process.** The optional
    `sweeper` service (`deadhop-wallet`, compose profile `sweep`) reads the recovery phrase,
    read-only, so that it can sign. Unlike the offline `wallet` service, it has network
-   access: Electrum, and the PayJoin receiver or the CoinJoin relay. A compromise of that
-   container can spend the balance. To limit what it could do:
-   - **Its own container:** it is separate from the payment service, with a read-only root,
-     no capabilities and no inbound port.
-   - **Host-only settings:** the destination, mode, threshold and fee cap come from the host
-     environment only, and nothing remote can change them.
-   - **A check before every signature:** it signs only after checking that the transaction
-     spends its own coins to the approved scripts and loses no more than the allowed cost.
-   - **Nothing to sweep to, no keys and no connections:** without a destination
-     (`DEADHOP_WALLET_DESTINATION`, or in payjoin mode `DEADHOP_WALLET_PAYJOIN_URI_FILE`) it
-     does not read the phrase and makes no connection.
-   - **The PayJoin URI file is a destination:** whoever can write it decides where the whole
-     balance goes. Keep it on the host, mounted read-only into the container.
+   access to Electrum, and to the PayJoin receiver or the CoinJoin relay. A compromise of that
+   container can spend the balance.
+
+   Several measures limit what it could do. It runs in its own container, separate from the
+   payment service, with a read-only root, no capabilities and no inbound port. The
+   destination, mode, threshold and fee cap come from the host environment only, and nothing
+   remote can change them. It signs only after checking that the transaction spends its own
+   coins to the approved scripts and loses no more than the allowed cost. Without a destination
+   (`DEADHOP_WALLET_DESTINATION`, or in payjoin mode `DEADHOP_WALLET_PAYJOIN_URI_FILE`) it does
+   not read the phrase and makes no connection.
+
+   The PayJoin URI file is a destination too. Whoever can write it decides where the whole
+   balance goes, so keep it on the host, mounted read-only into the container.
 
    Leave the profile off to keep every key offline, or use your own `DEADHOP_XPUB` and
    sweep from a wallet you control. CoinJoin peers see the output address registered with
@@ -397,14 +395,15 @@ kept). Copy them off the host yourself.
   runs only at build time on patterns in its own repository and is not part of the shipped
   bundle. The offered "fix" is a major-version downgrade of the toolchain and was not
   applied.
-- Rust (`cargo audit`, 229 crates in the release build):
-  - **Fixed:** a CVE in the bundled SQLite (RUSTSEC-2026-0459). `rusqlite` was upgraded
+- Rust (`cargo audit`, 229 crates in the release build) had one fixed advisory, one that
+  does not apply, and warnings with no fix available to this project.
+  - A CVE in the bundled SQLite (RUSTSEC-2026-0459) is fixed. `rusqlite` was upgraded
     from 0.32 to 0.43, which carries the patched SQLite.
-  - **Not applicable:** RUSTSEC-2026-0462, unbounded buffering in `rmcp`'s Streamable HTTP
-    client. That feature is not compiled in (verified: no HTTP client crate is in the
+  - RUSTSEC-2026-0462, unbounded buffering in `rmcp`'s Streamable HTTP client, does not
+    apply. That feature is not compiled in (verified: no HTTP client crate is in the
     dependency tree), and since 0.2.3 (`contextvm-sdk` 0.3.0, rmcp 3.12.1 from crates.io,
     which `cargo audit` checks) the advisory is no longer reported.
-  - **Warnings, no fix available to this project:** `lru` 0.12.5 is flagged unsound
+  - Among the warnings, `lru` 0.12.5 is flagged unsound
     (RUSTSEC-2026-0002, RUSTSEC-2026-0253) and is used by `contextvm-sdk` for its session
     and de-duplication caches; `nostr-relay-pool`, `chrono` and `instant` are flagged
     unmaintained and come in through `nostr-sdk` and `rmcp`. The `lru` issues need a panic

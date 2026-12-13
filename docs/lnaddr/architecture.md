@@ -7,14 +7,14 @@ description: The two services, the ContextVM tools between them, the configurati
 
 ## The problem
 
-LUD-16 makes a Lightning address an HTTPS endpoint on your domain. Two requests make up one payment:
+LUD-16 makes a Lightning address an HTTPS endpoint on your domain. Two requests make up one payment.
 
-1. `GET /.well-known/lnurlp/<name>`: the address's parameters (amount range, metadata, callback URL).
-2. `GET <callback>?amount=<msat>[&comment=…]`: a BOLT11 invoice for that amount, whose description hash is the SHA-256 of the metadata from step 1.
+1. `GET /.well-known/lnurlp/<name>` returns the address's parameters (amount range, metadata, callback URL).
+2. `GET <callback>?amount=<msat>[&comment=…]` returns a BOLT11 invoice for that amount, whose description hash is the SHA-256 of the metadata from step 1.
 
 Only step 2 needs the Lightning node. A node at home normally cannot be reached from the internet, and should not be.
 
-A third request is optional: the callback's answer carries a LUD-21 `verify` URL, and `GET <verify>` says whether the invoice was paid.
+A third request is optional. The callback's answer carries a LUD-21 `verify` URL, and `GET <verify>` says whether the invoice was paid.
 
 ## The split
 
@@ -62,18 +62,21 @@ Both sides build the metadata with the same function, so the string the wallet s
 
 ## Configuration layers
 
-The node takes its settings from up to four layers, each later one winning:
+The node takes its settings from up to four layers, each later one winning.
 
-1. **Built-in**: TOML compiled into the binary (`LNADDR_NODE_BUILTIN` at build time).
-2. **File**: TOML at `LNADDR_NODE_CONFIG` or `--config FILE`.
-3. **Environment**: `LNADDR_NODE_*`.
-4. **Remote**: addresses and limits saved by an admin over ContextVM, kept in `remote.toml` in the data directory, and relays and proxies, kept in `network.json`.
+1. Built-in TOML compiled into the binary (`LNADDR_NODE_BUILTIN` at build time).
+2. A TOML file at `LNADDR_NODE_CONFIG` or `--config FILE`.
+3. The environment, `LNADDR_NODE_*`.
+4. Remote settings. Addresses and limits saved by an admin over ContextVM are kept in `remote.toml` in the data directory, and relays and proxies in `network.json`.
 
-Any layer can switch a later source off with `sources = { file = false, env = false, remote = false }`, and nothing later can switch it back on. A binary built with every later source off runs on its built-in values only. Remote settings are off unless switched on. They can only ever touch addresses and limits, relays and proxies (proxies not at all with `proxy_locked`): never the backend, the credential, the certificate pin, the allowed keys or the data directory. The configured relays and proxy stay the baseline that `reset_network` and the node's own fallbacks return to. The gateway has the first three layers, plus `network.json` for its relays and proxies when its remote settings are on; it serves the network tools, `get_info`, `get_health`, `get_network`, `update_network` and `reset_network` on its admin key, to the keys in its `admins` only.
+Any layer can switch a later source off with `sources = { file = false, env = false, remote = false }`, and nothing later can switch it back on. A binary built with every later source off runs on its built-in values only. Remote settings are off unless switched on. They can only ever touch addresses and limits, relays and proxies (proxies not at all with `proxy_locked`). They never touch the backend, the credential, the certificate pin, the allowed keys or the data directory. The configured relays and proxy stay the baseline that `reset_network` and the node's own fallbacks return to. The gateway has the first three layers, plus `network.json` for its relays and proxies when its remote settings are on. It serves the network tools, `get_info`, `get_health`, `get_network`, `update_network` and `reset_network` on its admin key, to the keys in its `admins` only.
 
 ## Why this shape
 
-- **Stateless calls.** The gateway's ContextVM client answers the MCP handshake locally and sends each call as one request event. Neither side keeps a session, so a restarted node is usable at once and there is no session to go stale.
-- **The node trusts nothing from the gateway.** The gateway is the box on the internet. The node enforces amounts, comments, domains and rates itself, so a compromised gateway can only ask for invoices the node would make anyway.
-- **One public prefix.** The callback and the verify URL live under the address's own path (`/.well-known/lnurlp/<name>/callback`, `/.well-known/lnurlp/<name>/verify/<payment hash>`), so a reverse proxy forwards one location and nothing else.
-- **Payments are recorded where the money is.** The node keeps the invoices it made, and the comment that came with each, in its own data directory. The gateway keeps nothing: it asks the node each time.
+Calls are stateless. The gateway's ContextVM client answers the MCP handshake locally and sends each call as one request event. Neither side keeps a session, so a restarted node is usable at once and there is no session to go stale.
+
+The node trusts nothing from the gateway, because the gateway is the box on the internet. The node enforces amounts, comments, domains and rates itself, so a compromised gateway can only ask for invoices the node would make anyway.
+
+There is one public prefix. The callback and the verify URL live under the address's own path (`/.well-known/lnurlp/<name>/callback`, `/.well-known/lnurlp/<name>/verify/<payment hash>`), so a reverse proxy forwards one location and nothing else.
+
+Payments are recorded where the money is. The node keeps the invoices it made, and the comment that came with each, in its own data directory. The gateway keeps nothing and asks the node each time.

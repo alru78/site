@@ -9,17 +9,18 @@ metadata:
 # Writing deadhop.run docs
 
 [deadhop/site](https://github.com/deadhop/site) is the website and the documentation for every
-deadhop component. Doc fixes for any component come here, not to the component's repository.
-Two sites build into one `dist/` folder:
+deadhop component. Send doc fixes for any component to this repository. The component
+repositories do not hold their docs. Two sites build into one `dist/` folder.
 
-- `docs/` is [VitePress](https://vitepress.dev), served at `/docs/`. Almost every docs change is
-  here.
-- `src/` is [Astro](https://astro.build): the landing page `/` and the product pages
-  `/lud16-lnaddr/`, `/relay/` and `/wallet/`. Their text lives in `src/content.ts` (landing
-  page), `src/<product>/content.ts`, `src/products.ts` and the pages under `src/pages/`, and each page has an `index.md.ts` that
-  produces its Markdown twin.
+`docs/` is [VitePress](https://vitepress.dev), served at `/docs/`. Almost every docs change is
+there.
 
-Requirements: Node 24 and [`just`](https://github.com/casey/just).
+`src/` is [Astro](https://astro.build). It holds the landing page `/` and the product pages
+`/lud16-lnaddr/`, `/relay/` and `/wallet/`. Their text lives in `src/content.ts` (landing page),
+`src/<product>/content.ts`, `src/products.ts` and the pages under `src/pages/`, and each page has
+an `index.md.ts` that produces its Markdown twin.
+
+You need Node 24 and [`just`](https://github.com/casey/just).
 
 ## 1. Decide the page's kind
 
@@ -37,19 +38,17 @@ A how-to does one job. If a page drifts into explaining design, move that part t
 and link it. If a request mixes kinds ("document the relay's flood limits and how to tune them"),
 propose two pages to the user, or add to the existing pages of each kind.
 
-Before writing a new page, read `scripts/docs-map.mjs` and the product's existing pages: the
+Before writing a new page, read `scripts/docs-map.mjs` and the product's existing pages. The
 answer often belongs in a page that already exists.
 
 ## 2. Register the page in `scripts/docs-map.mjs`
 
 Every docs page is listed in `scripts/docs-map.mjs`, under its product in `PRODUCTS`, as
-`[path, kind, title]` or `[path, kind, title, parent]`:
-
-- `path` is relative to `docs/` without `.md` (`relay/networks` is `docs/relay/networks.md`);
-  `index` is a product's docs home.
-- `parent` nests the page under another in the sidebar, like the per-wallet guides (Sparrow,
-  COLDCARD and the others) under `xpub/index`.
-- Order matters: the sidebars and `llms.txt` list pages in map order, grouped by kind.
+`[path, kind, title]` or `[path, kind, title, parent]`. The `path` is relative to `docs/`
+without `.md` (`relay/networks` is `docs/relay/networks.md`), and `index` is a product's docs
+home. A `parent` nests the page under another in the sidebar, like the per-wallet guides
+(Sparrow, COLDCARD and the others) under `xpub/index`. Order matters, because the sidebars and
+`llms.txt` list pages in map order, grouped by kind.
 
 The sidebars, the kind badge above each title, the "next step" box (which points at the
 product's `install` page), `llms.txt`, the sitemap and the checks are all built from this one
@@ -59,7 +58,7 @@ fails the check. Moving or renaming a page means changing both, and every link t
 ## 3. Write the page
 
 Start each file with flat, single-line front matter. `scripts/build.mjs` parses only plain
-`key: value` lines, so no multi-line YAML:
+`key: value` lines, so multi-line YAML does not work.
 
 ```markdown
 ---
@@ -70,21 +69,22 @@ description: One sentence of 50 to 170 characters that says what the reader gets
 # Serve it on Tor, I2P and FIPS
 ```
 
-- The HTML `<title>` becomes `title · deadhop docs` (or `· deadhop relay docs` and so on for the
-  other products) and must be 10 to 70 characters in total.
-- The page has exactly one `# ` heading, and it comes first. A line starting with `# ` anywhere
-  else outside a ```` ``` ```` fence (for example a shell comment in a `~~~` block) fails the
-  Markdown twin check.
-- Link other docs pages relatively, with `.md` (`[Integrate payments](./integrate.md)`). Every
-  internal link and `#anchor` must resolve.
-- Link a component's repository as `https://github.com/deadhop/<repo>`, and its files by their
-  path inside that repository.
+The HTML `<title>` becomes `title · deadhop docs` (or `· deadhop relay docs` and so on for the
+other products) and must be 10 to 70 characters in total.
+
+The page has exactly one `# ` heading, and it comes first. A line starting with `# ` anywhere
+else outside a ```` ``` ```` fence (for example a shell comment in a `~~~` block) fails the
+Markdown twin check.
+
+Link other docs pages relatively, with `.md` (`[Integrate payments](./integrate.md)`). Every
+internal link and `#anchor` must resolve. Link a component's repository as
+`https://github.com/deadhop/<repo>`, and its files by their path inside that repository.
 
 ## 4. Name only settings that exist
 
 The docs may name only `DEADHOP_*` and `LNADDR_*` settings that the source code defines. Grep the
-component's source for every name before you write it, and copy the default from the code, not
-from memory.
+component's source for every name before you write it, and copy the default from the code
+itself.
 
 `scripts/check.mjs` enforces this, but only when the other deadhop repositories sit next to this
 one, in the parent folder. That is the layout of a [deadhop/stack](https://github.com/deadhop/stack)
@@ -124,12 +124,10 @@ Pull requests run the same build and check in CI. The site deploys on push to `m
 
 ## 6. Generated files: do not edit them
 
-`npm run build` (`scripts/build.mjs`) writes, after Astro and VitePress:
-
-- a Markdown twin of every docs page at `/docs/<path>.md`, with the description inserted as a
-  `> ` line under the title;
-- `llms.txt` (an index in map order) and `llms-full.txt` (everything in one file);
-- `sitemap.xml` and `robots.txt`.
+After Astro and VitePress, `npm run build` (`scripts/build.mjs`) writes a Markdown twin of every
+docs page at `/docs/<path>.md`, with the description inserted as a `> ` line under the title. It
+also writes `llms.txt` (an index in map order), `llms-full.txt` (everything in one file),
+`sitemap.xml` and `robots.txt`.
 
 They come from the pages and the map. Fix the source page or `docs-map.mjs`, never `dist/`.
 The [Markdown and llms.txt](https://deadhop.run/docs/agents.md) page describes them for readers.
@@ -143,14 +141,14 @@ of those. Change deadhop/brand first, then copy the files into `brand/`, `public
 
 ## House style
 
-- Plain, specific sentences. Say what happens and what the reader types or sees, with real
-  commands and real output. No marketing adjectives.
-- Address the reader as "you", in the imperative for steps.
-- Explain why a rule exists instead of shouting it.
-- Use placeholders such as `npub1…` and `zpub6…`, never real keys, and never ask the reader to
-  paste an `nsec` anywhere.
-- One idea per paragraph; tables for settings and choices; code blocks for anything to type.
-- A how-to does one job. Link out for background instead of explaining it inline.
+Write plain, specific sentences. Say what happens and what the reader types or sees, with real
+commands and real output, and leave out marketing adjectives. Address the reader as "you", in the
+imperative for steps. Explain why a rule exists instead of shouting it.
+
+Use placeholders such as `npub1…` and `zpub6…`, never real keys, and never ask the reader to
+paste an `nsec` anywhere. Keep one idea per paragraph. Use tables for settings and choices, and
+code blocks for anything to type. A how-to does one job, so link out for background instead of
+explaining it inline.
 
 ## Verify before you finish
 

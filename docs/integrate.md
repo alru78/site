@@ -25,8 +25,8 @@ Nostr relays. Two values identify the service:
 | `serverPubkey` | The service's public key (hex or `npub`). On the host: `deadhop pubkey`, or the `server.pubkey` file in its data directory. It is also the `serverPubkey` in the dashboard's `config.json`. |
 | `relays` | Relays the service listens on (`DEADHOP_RELAYS`, or as changed in the dashboard). Your page needs **at least one** of them. |
 
-The service can be your own (self-hosted) or run by someone else (remote): the code is
-the same either way, only these two values change. With a remote service, you trust its
+The service can be your own (self-hosted) or run by someone else (remote). The code is
+the same either way, and only these two values change. With a remote service, you trust its
 operator to report payments truthfully. You can check its addresses against your own
 wallet only if it uses your xpub.
 
@@ -52,7 +52,7 @@ own ContextVM client instead? See [Tools API](./api.md#connecting).
 ### Develop against a local service
 
 [Try it on regtest](./quickstart.md) runs a service on your machine with test bitcoin.
-`just server` writes its values to `js/dashboard/public/config.json`: use its `serverPubkey`,
+`just server` writes its values to `js/dashboard/public/config.json`. Use its `serverPubkey`,
 and the relay `ws://127.0.0.1:7777`. That relay is plain `ws://` on loopback, so while
 you develop, your page's `connect-src` must allow `ws://127.0.0.1:7777` as well as your
 `wss:` relays. `just pay <address> <sats>` pays an invoice from the test wallet.
@@ -66,59 +66,58 @@ or by your backend with the operator key in `data/dev/operator.nsec`.
 
 The customer's browser creates the invoice itself. A `PayButton` does this in one click.
 
-- On the service: `DEADHOP_PUBLIC_INVOICING=true` (or *Public invoicing* in the
-  dashboard's Settings).
-- The browser signs with a throwaway key made in memory: customers need no Nostr
-  account and see no extension prompt.
-- Each invoice costs the browser a proof of work (`DEADHOP_POW_BITS`, default 20 bits).
-  The built-in miner took 5.3 s on average for 20 bits in desktop Chrome, and a phone is
-  slower; it is shown as *Preparing invoice…*. The service also rate-limits public
-  invoices.
+Turn it on in the service with `DEADHOP_PUBLIC_INVOICING=true` (or *Public invoicing* in the
+dashboard's Settings). The browser signs with a throwaway key made in memory, so customers
+need no Nostr account and see no extension prompt.
+
+Each invoice costs the browser a proof of work (`DEADHOP_POW_BITS`, default 20 bits).
+The built-in miner took 5.3 s on average for 20 bits in desktop Chrome, and a phone is
+slower. The wait is shown as *Preparing invoice…*. The service also rate-limits public
+invoices.
 
 Good for tips, donations, a fixed-price product, or any page without a backend.
 
-Nothing to configure in your app: the service tells each client how much work it wants
+Your app needs no configuration for this. The service tells each client how much work it wants
 (`pow_bits` in `get_info`), and the client mines exactly that before each new invoice.
-Operators owe none. To make it faster, see
-[Faster proof of work](#faster-proof-of-work-notemine).
+Operators owe none. [notemine](#faster-proof-of-work-notemine) makes the mining faster.
 
 While the service sees invoice spam, its [spam shield](./configuration.md#spam-shield)
 may also ask for one quick check before it makes the invoice. The components show it in
-place of the invoice: a small picture puzzle, or *Let this device do the work* for anyone
-who cannot see it, and then the invoice straight away. Nothing to configure in your app
-either; operators are never checked.
+place of the invoice as a small picture puzzle, or *Let this device do the work* for anyone
+who cannot see it, and then show the invoice straight away. This needs no configuration in your app
+either. Operators are never checked.
 
 ### 2. Your backend creates them (operator key)
 
 Your server creates the invoice with an operator key and hands its id to the page. The
-page only watches it with `<Invoice id>`, which any key may do: the id is the
+page only watches it with `<Invoice id>`, which any key may do, because the id is the
 capability.
 
-- On the service: add the backend's public key to `DEADHOP_ADMINS` (or Settings →
-  Operators). Public invoicing can stay off.
-- No proof of work, and you decide the amount and memo on the server, not the customer.
-- **An operator key can also manage the service** (settings, relays, wipe). Keep it on
-  the server, never in a browser bundle, and use a key made only for this.
+Add the backend's public key to `DEADHOP_ADMINS` on the service (or Settings →
+Operators). Public invoicing can stay off. There is no proof of work, and you decide the
+amount and memo on the server instead of the customer.
+
+**An operator key can also manage the service** (settings, relays, wipe). Keep it on
+the server, never in a browser bundle, and use a key made only for this.
 
 See [Backend](./integrate-backend.md) for the code.
 
 ## Fulfil orders only after your backend has checked
 
 `onPaid` runs in the customer's browser, and the customer controls the browser. Use it to
-update the page, never to release goods. Before you ship, ask the service yourself:
-
+update the page, never to release goods. Before you ship, ask the service yourself.
 [Backend](./integrate-backend.md#check-before-you-fulfil) shows the check.
 
+`detected` means the payment has been seen. It may not be final yet, because an unconfirmed
+payment can still disappear. Wait for `confirmed` (`DEADHOP_MIN_CONFIRMATIONS`).
 
-- `detected` means the payment was seen, not that it is final. An unconfirmed payment can
-  still disappear. Wait for `confirmed` (`DEADHOP_MIN_CONFIRMATIONS`).
-- An `expired` invoice can still become `confirmed`: the service keeps watching for late
-  payments (`DEADHOP_LATE_GRACE_SECS`), and the components keep polling.
-- Check that `invoice.amount_sat` is what you asked for.
+An `expired` invoice can still become `confirmed`, because the service keeps watching for late
+payments (`DEADHOP_LATE_GRACE_SECS`) and the components keep polling. Also check that
+`invoice.amount_sat` is what you asked for.
 
 ## Choose your client
 
-Every client gets the same three components, with the same props and events:
+Every client gets the same three components, with the same props and events.
 
 | Component | Does |
 | --- | --- |
@@ -135,7 +134,7 @@ Every client gets the same three components, with the same props and events:
 | Any other framework, or none | `@deadhop/client` | [Plain JavaScript](./integrate-javascript.md) |
 | A server (Node, Deno, Bun) | `@deadhop/client` | [Backend](./integrate-backend.md) |
 
-Props every component takes:
+Every component takes these props.
 
 | Prop | Type | Meaning |
 | --- | --- | --- |
@@ -176,51 +175,56 @@ export const deadhop = createDeadhop({
 });
 ```
 
-- npm only: `@deadhop/client/notemine` is not on JSR.
-- `@notemine/wrapper` is an optional peer dependency: install it only if you use this.
-  `@notemine/core` and `rxjs` are its own peer dependencies. npm installs them by itself,
-  some other package managers don't. Without them, the built-in miner quietly takes over.
-  Its code (about 500 KB) is a separate chunk that loads when the first invoice needs
-  work, not with the page.
-- A page with a Content-Security-Policy must allow notemine's worker and WebAssembly:
-  `worker-src blob:` and `script-src 'self' 'wasm-unsafe-eval'`.
-- Where notemine cannot run (a stricter policy, no Web Workers, server-side), the
-  built-in miner takes over. Pass `notemineMiner({ fallback: false })` to fail instead.
-  `workers` sets how many Web Workers it uses (default: one less than the device's
-  cores, at most 8).
-- Whichever miner runs, the client checks the result before it signs anything: the same
-  request, a `nonce` tag and enough leading zero bits. A broken miner can't make the
-  client send something the service would refuse.
-- `@notemine/wrapper` is MIT, but it includes notemine's WebAssembly core, and
-  `@notemine/core` is GPL-3.0. Check that this suits your app before you ship it.
+This is npm only, because `@deadhop/client/notemine` is not on JSR.
+`@notemine/wrapper` is an optional peer dependency, so install it only if you use this.
+`@notemine/core` and `rxjs` are its own peer dependencies. npm installs them by itself,
+and some other package managers don't. Without them, the built-in miner quietly takes over.
+Its code (about 500 KB) is a separate chunk that loads only when the first invoice needs
+work.
+
+A page with a Content-Security-Policy must allow notemine's worker and WebAssembly with
+`worker-src blob:` and `script-src 'self' 'wasm-unsafe-eval'`. Where notemine cannot run
+(a stricter policy, no Web Workers, server-side), the built-in miner takes over. Pass
+`notemineMiner({ fallback: false })` to fail instead. `workers` sets how many Web Workers
+it uses (default: one less than the device's cores, at most 8).
+
+Whichever miner runs, the client checks the result before it signs anything. It must be the
+same request, with a `nonce` tag and enough leading zero bits. A broken miner can't make the
+client send something the service would refuse.
+
+`@notemine/wrapper` is MIT, but it includes notemine's WebAssembly core, and
+`@notemine/core` is GPL-3.0. Check that this suits your app before you ship it.
 
 To use a different miner, pass any function of type `Miner` (exported from
 `@deadhop/client`).
 
 ## Styling and page security
 
-- `styles.css` (`@deadhop/react/styles.css`, `@deadhop/solid/styles.css` or
-  `@deadhop/svelte/styles.css`; the same file in each) is optional. It uses only `deadhop-` classes and custom
-  properties (`--deadhop-accent`, `--deadhop-radius`, `--deadhop-qr-size`, …) that you can
-  override. Without it, the components are unstyled semantic HTML. The defaults inherit
-  your page's font and text colour and use a graphite button; if your page sets
-  `color-scheme: dark`, the button turns light on its own (browsers with `light-dark()`).
-  To match your shop instead, set for example `.deadhop { --deadhop-accent: #your-colour; }`.
-- No inline styles or injected scripts: the components run under a strict
-  Content-Security-Policy. Your page needs `connect-src` to allow `wss:` (the relays),
-  and `img-src data:` only if you add images of your own that need it. With notemine,
-  also `worker-src blob:` and `'wasm-unsafe-eval'` (see above). The spam check's device
-  work also runs in workers from `blob:` URLs; without `worker-src blob:` it runs on the
-  main thread.
-- The spam check's pictures are painted onto a `<canvas>` in the colours of
-  `--deadhop-check-0` to `--deadhop-check-3` (background, noise, secondary ink, ink);
-  keep them high in contrast.
-- The QR code is an SVG drawn from the invoice's `bitcoin:` URI. The client checks that
-  the URI pays exactly the address and amount shown.
-- The memo is written by whoever created the invoice. The components show it as plain
-  text under *Note from the invoice creator*.
-- Importing a component never touches `window` or opens a connection. Nothing happens
-  until it mounts, so server-side rendering works (tested for every framework).
+`styles.css` (`@deadhop/react/styles.css`, `@deadhop/solid/styles.css` or
+`@deadhop/svelte/styles.css`; the same file in each) is optional. It uses only `deadhop-` classes and custom
+properties (`--deadhop-accent`, `--deadhop-radius`, `--deadhop-qr-size`, …) that you can
+override. Without it, the components are unstyled semantic HTML. The defaults inherit
+your page's font and text colour and use a graphite button. If your page sets
+`color-scheme: dark`, the button turns light on its own (browsers with `light-dark()`).
+To match your shop instead, set for example `.deadhop { --deadhop-accent: #your-colour; }`.
+
+The components use no inline styles or injected scripts, so they run under a strict
+Content-Security-Policy. Your page needs `connect-src` to allow `wss:` (the relays),
+and `img-src data:` only if you add images of your own that need it. With notemine,
+it also needs `worker-src blob:` and `'wasm-unsafe-eval'` (see above). The spam check's device
+work also runs in workers from `blob:` URLs. Without `worker-src blob:` it runs on the
+main thread.
+
+The spam check's pictures are painted onto a `<canvas>` in the colours of
+`--deadhop-check-0` to `--deadhop-check-3` (background, noise, secondary ink, ink).
+Keep them high in contrast.
+
+The QR code is an SVG drawn from the invoice's `bitcoin:` URI. The client checks that
+the URI pays exactly the address and amount shown. The memo is written by whoever created
+the invoice. The components show it as plain text under *Note from the invoice creator*.
+
+Importing a component never touches `window` or opens a connection. Nothing happens
+until it mounts, so server-side rendering works (tested for every framework).
 
 ## Installing
 
@@ -230,32 +234,34 @@ npx jsr add @deadhop/client @deadhop/react     # JSR: the client, React and Soli
 deno add jsr:@deadhop/client
 ```
 
-The packages are published on npm (and the client, React and Solid packages on JSR). `@deadhop/svelte` is only on npm: JSR can't host `.svelte` files. Every framework
+The packages are published on npm (and the client, React and Solid packages on JSR). `@deadhop/svelte` is only on npm, because JSR can't host `.svelte` files. Every framework
 package re-exports `createDeadhop`, so the client needs no separate import.
 
 ## Checklist for agents and developers
 
 1. Get the service's `serverPubkey` and a relay it listens on.
-2. Decide who creates invoices. In the browser: turn on public invoicing. On your
-   backend: give it an operator key that stays on the server.
+2. Decide who creates invoices. For the browser, turn on public invoicing. For your
+   backend, give it an operator key that stays on the server.
 3. `createDeadhop({ serverPubkey, relays })` once, and pass it as `client`.
 4. Render `PayButton`, `InvoiceForm` or `Invoice` from the subpath for your framework.
 5. Allow `wss:` in `connect-src` if your page has a Content-Security-Policy.
-   Optionally, for faster proof of work on phones, use `notemineMiner()`. With a
+   Optionally, to mine faster on phones, use `notemineMiner()`. With a
    Content-Security-Policy, that also needs `worker-src blob:` and `'wasm-unsafe-eval'`.
 6. Fulfil an order only after your backend's `getInvoice(id)` returns `confirmed` for the
    right amount.
 
 ## How it is tested
 
-- **Unit tests:** `@deadhop/client` and every framework's components, at 100% coverage.
-- **Svelte 4:** the components also run on the real Svelte 4 runtime.
-- **Server-side rendering:** every framework renders to a string.
-- **Real stack:** on regtest, the built client and each framework's `PayButton` (in
-  headless Chrome, under a strict CSP) pay real invoices through a real relay and service.
-  So does a page using notemine, once with a policy that allows it and once with the
-  strict policy, where the built-in miner takes over.
-- **Packaging:** `just packages` in [deadhop/js](https://github.com/deadhop/js) packs all four packages, installs them into fresh React,
-  Solid, Svelte 5 and Svelte 4 projects, and builds and type-checks each one. It also
-  checks tree shaking (notemine stays out of apps that don't use it, and loads lazily in
-  apps that do), then runs publint, Are the Types Wrong and a JSR dry run.
+Unit tests cover `@deadhop/client` and every framework's components at 100% coverage. The
+Svelte 4 components also run on the real Svelte 4 runtime. Every framework is tested
+rendering to a string on the server.
+
+On regtest, the built client and each framework's `PayButton` (in headless Chrome, under a
+strict CSP) pay real invoices through a real relay and service. So does a page using
+notemine, once with a policy that allows it and once with the strict policy, where the
+built-in miner takes over.
+
+`just packages` in [deadhop/js](https://github.com/deadhop/js) packs all four packages, installs them into fresh React,
+Solid, Svelte 5 and Svelte 4 projects, and builds and type-checks each one. It also
+checks tree shaking (notemine stays out of apps that don't use it, and loads lazily in
+apps that do), then runs publint, Are the Types Wrong and a JSR dry run.

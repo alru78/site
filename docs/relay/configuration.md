@@ -17,9 +17,9 @@ One of the two is required.
 | `DEADHOP_RELAY_WHITELIST_FILE` | Or a file with one entry per line. `#` starts a comment. Both may be used; the lists are joined. |
 | `DEADHOP_RELAY_PUBLIC` | `on` carries ContextVM traffic for every key, not only whitelisted ones (default `off`). See [Public mode](./security.md#public-mode). |
 
-Without a whitelisted key and without `DEADHOP_RELAY_PUBLIC=on`, the relay exits with status 2 and says what to set: an empty or mistyped whitelist never opens the relay by accident. Labels are up to 32 printable ASCII characters and appear on the operator page.
+Without a whitelisted key and without `DEADHOP_RELAY_PUBLIC=on`, the relay exits with status 2 and says what to set. An empty or mistyped whitelist never opens the relay by accident. Labels are up to 32 printable ASCII characters and appear on the operator page.
 
-A public relay may still have a whitelist. Whitelisted keys then keep everything they have on a private relay: their own store budget, their large queue, and requests to them that only they can read.
+A public relay may still have a whitelist. Whitelisted keys then keep everything they have on a private relay. They have their own store budget, their large queue, and requests to them that only they can read.
 
 ## Listening and naming
 
@@ -80,8 +80,8 @@ A value outside its range stops the relay at startup with a message naming the v
 
 ## Behind more than one proxy
 
-The relay believes only the last `X-Forwarded-For` entry, the one the nearest proxy added. When requests pass through two proxies (for example an edge proxy in front of a platform proxy), that entry is the first proxy's address, and every client looks the same. Per-address limits then act as limits for everyone together: raise `CONNECTIONS_PER_IP` and `PUBLIC_EVENTS_PER_MIN` to totals you are willing to accept, and keep the edge proxy's own rate limits on.
+The relay believes only the last `X-Forwarded-For` entry, the one the nearest proxy added. When requests pass through two proxies (for example an edge proxy in front of a platform proxy), that entry is the first proxy's address, and every client looks the same. Per-address limits then act as limits for everyone together. Raise `CONNECTIONS_PER_IP` and `PUBLIC_EVENTS_PER_MIN` to totals you are willing to accept, and keep the edge proxy's own rate limits on.
 
 ## Sizing for a small VPS
 
-The defaults fit a 512 MiB machine. Memory grows mostly with open connections (about 50–100 KiB each when busy) and with kept events (about 1 KiB each). On 256 MiB, lower `MAX_CONNECTIONS` to 256 and `STORE_MAX_EVENTS` to 5,000. Raise the open-file limit: every connection is a file descriptor (`LimitNOFILE=65536` in the systemd unit).
+The defaults fit a 512 MiB machine. Memory grows mostly with open connections (about 50–100 KiB each when busy) and with kept events (about 1 KiB each). On 256 MiB, lower `MAX_CONNECTIONS` to 256 and `STORE_MAX_EVENTS` to 5,000. Every connection is a file descriptor, so raise the open-file limit (`LimitNOFILE=65536` in the systemd unit).

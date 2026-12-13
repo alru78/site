@@ -8,19 +8,19 @@ description: Create deadhop invoices on your server with an operator key, hand t
 Your server creates invoices and checks payments with `@deadhop/client`. It runs on
 Node 20+, Deno and Bun. Read [Integrate payments into your app](./integrate.md) first.
 
-Use a backend when you set the price, not the customer, when public invoicing is off,
-or whenever you ship goods: every shop needs [the check before you fulfil](#check-before-you-fulfil),
+Use a backend when you set the price rather than the customer, when public invoicing is off,
+or whenever you ship goods. Every shop needs [the check before you fulfil](#check-before-you-fulfil),
 even one that creates invoices in the browser.
 
 ## Give your backend a key
 
 1. Make a key only for this backend, for example with `nak key generate` or any Nostr
    tool, and keep its `nsec` in your server's secrets.
-2. Add its public key to the service's operators: `DEADHOP_ADMINS`, or *Settings →
+2. Add its public key to the service's operators in `DEADHOP_ADMINS`, or in *Settings →
    Operators* in the dashboard.
 
 Operators create invoices without proof of work. **An operator key can also manage the
-service** (settings, relays, wipe): never ship it to a browser.
+service** (settings, relays, wipe). Never ship it to a browser.
 
 ## Install
 
@@ -73,17 +73,18 @@ export async function isPaid(orderId: string): Promise<boolean> {
 }
 ```
 
-- `detected` means the payment was seen, not that it is final: an unconfirmed payment
-  can still disappear. Wait for `confirmed` (`DEADHOP_MIN_CONFIRMATIONS`).
-- An `expired` invoice can still become `confirmed`: the service keeps watching for late
-  payments (`DEADHOP_LATE_GRACE_SECS`).
-- Check the amount, too, if the browser created the invoice.
-- There are no webhooks: call `getInvoice` when the page reports `onPaid`, or poll your
-  open orders on a timer.
+`detected` means the payment has been seen. It may not be final yet, because an unconfirmed
+payment can still disappear. Wait for `confirmed` (`DEADHOP_MIN_CONFIRMATIONS`).
+
+An `expired` invoice can still become `confirmed`, because the service keeps watching for late
+payments (`DEADHOP_LATE_GRACE_SECS`). Check the amount, too, if the browser created the invoice.
+
+There are no webhooks. Call `getInvoice` when the page reports `onPaid`, or poll your open
+orders on a timer.
 
 ## Errors
 
-Every failure is an `ApiError` with a stable `code`:
+Every failure is an `ApiError` with a stable `code`.
 
 ```ts
 import { ApiError } from '@deadhop/client';

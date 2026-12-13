@@ -11,7 +11,7 @@ The same key, from a different wallet, is what the [sweeping wallet](../wallet/s
 
 ## An account only for deadhop
 
-Use an account that no other wallet hands out addresses from. Your wallet does not know which addresses deadhop gave to invoices, so a payment to you can land on an address an open invoice is waiting on, and count as the customer's. And the key shows the server every payment to the account, not only the shop's. [Why, in full](../watch-only.md#an-account-of-its-own).
+Use an account that no other wallet hands out addresses from. Your wallet does not know which addresses deadhop gave to invoices, so a payment to you can land on an address an open invoice is waiting on, and count as the customer's. And the key shows the server every payment to the account, including the ones that have nothing to do with the shop. [Why, in full](../watch-only.md#an-account-of-its-own).
 
 The easy way is a second account on the recovery phrase you already have (account 1, path `m/84'/0'/1'`); each guide below shows how. A wallet set up only for deadhop is the other way: its first account is then the shop's alone. Trezor Suite, Ledger Wallet and the Blockstream app add a second account only after the first has received a payment, and Electrum makes one only from a BIP39 phrase.
 
@@ -32,16 +32,16 @@ An `xpub` carries no address type. A key from a Nested SegWit or Taproot account
 
 ## Steps
 
-1. **Add an account for deadhop, and copy its key.** Pick your wallet below. Each guide follows that wallet's own documentation and links to it.
-2. **Give it to deadhop before the first invoice.** Set `DEADHOP_XPUB` (in `.env` with [Compose](../deploy-compose.md), or the service's environment). A database that has already handed out addresses refuses a different key, so this cannot be changed later by mistake.
-3. **Compare the first address.** On start, the service logs the address at index 0:
+1. Add an account for deadhop, and copy its key. Pick your wallet below. Each guide follows that wallet's own documentation and links to it.
+2. Give the key to deadhop before the first invoice. Set `DEADHOP_XPUB` (in `.env` with [Compose](../deploy-compose.md), or the service's environment). A database that has already handed out addresses refuses a different key, so this cannot be changed later by mistake.
+3. Compare the first address. On start, the service logs the address at index 0:
 
    ```text
    INFO deadhop::app: first receive address (index 0): check that your wallet lists it address=bc1q…
    ```
 
    Your wallet's **first** receive address must be exactly that one. Each guide says where to find it. If they differ, stop the service and check which account you copied.
-4. **Raise the wallet's gap limit.** Wallets stop looking after 20 unused addresses in a row. deadhop uses a new address for every invoice, and many invoices are never paid, so a payment can land past that gap. The dashboard's Overview says how far your wallet must look, under **addresses created**: *wallet gap limit: at least N*. Set the gap limit to that number with room for the invoices you expect before you look again (100 more is plenty for most shops), and raise it when the line grows. If it grows past what your wallet handles, see [the gap limit](../watch-only.md#the-gap-limit).
+4. Raise the wallet's gap limit. Wallets stop looking after 20 unused addresses in a row. deadhop uses a new address for every invoice, and many invoices are never paid, so a payment can land past that gap. The dashboard's Overview says how far your wallet must look, under **addresses created**: *wallet gap limit: at least N*. Set the gap limit to that number with room for the invoices you expect before you look again (100 more is plenty for most shops), and raise it when the line grows. If it grows past what your wallet handles, see [the gap limit](../watch-only.md#the-gap-limit).
 
 ## Your wallet
 
@@ -65,12 +65,12 @@ An `xpub` carries no address type. A key from a Nested SegWit or Taproot account
 
 ## Wallets that do not fit well
 
-- **BlueWallet** shows a `zpub` and can watch one, but its gap limit is fixed at 20 in its code and has no setting. It may not see payments to invoices made after a run of unpaid ones. Fine for trying deadhop, not for receiving.
-- **Nunchuk** documents no way to show a single-sig account key, only a wallet configuration file for multisig.
-- **Specter Desktop** documents neither where a single-sig wallet shows its key nor how to list its addresses by index.
+BlueWallet shows a `zpub` and can watch one, but its gap limit is fixed at 20 in its code and has no setting. It may not see payments to invoices made after a run of unpaid ones. Use it to try deadhop, and use another wallet to receive.
 
-If your wallet is not listed: anything that can add a single-sig Native SegWit account, shows its account key and lets you raise the gap limit will do. Most hardware wallets work with Sparrow.
+Nunchuk documents no way to show a single-sig account key, only a wallet configuration file for multisig. Specter Desktop documents neither where a single-sig wallet shows its key nor how to list its addresses by index.
+
+If your wallet is not listed, anything that can add a single-sig Native SegWit account, shows its account key and lets you raise the gap limit will do. Most hardware wallets work with Sparrow.
 
 ## Spending
 
-deadhop never spends. You spend from your wallet as usual: the payments are ordinary outputs to your own addresses.
+deadhop never spends. You spend from your wallet as usual, because the payments are ordinary outputs to your own addresses.

@@ -7,15 +7,17 @@ description: Sweep deadhop's generated wallet by a BIP-78 PayJoin to a receiver 
 
 In a [PayJoin](https://github.com/bitcoin/bips/blob/master/bip-0078.mediawiki) the receiver adds one of its own coins to the transaction. An outside observer can no longer assume that all inputs belong to the sender.
 
-Know three things before you choose it:
+Know three things before you choose it.
 
-- **The receiver is online.** It must answer the sweeper and sign a coin of its own, so it is a hot wallet or a payment server you run that supports receiving BIP-78 PayJoins (BTCPay Server and JoinMarket are two that do). It is not your cold storage.
-- **The money goes to the receiver.** The sweep pays the address in the receiver's `bitcoin:` URI. `DEADHOP_WALLET_DESTINATION` is not used for it. Move the funds on to cold storage from the receiver yourself.
-- **It is not hands-off.** Each URI is paid once, so you write a fresh one before every sweep. Without one, the sweeper waits.
+The receiver has to be online. It must answer the sweeper and sign a coin of its own, so it is a hot wallet or a payment server you run that supports receiving BIP-78 PayJoins (BTCPay Server and JoinMarket are two that do). It cannot be your cold storage.
+
+The money goes to the receiver. The sweep pays the address in the receiver's `bitcoin:` URI, and `DEADHOP_WALLET_DESTINATION` is not used for it. Move the funds on to cold storage from the receiver yourself.
+
+It needs you before every sweep. Each URI is paid once, so you write a fresh one each time. Without one, the sweeper waits.
 
 For cold storage without any of that, use a [plain send](./sweep.md).
 
-Set the sweeper up as in [Sweep to your cold wallet](./sweep.md) first. Then:
+Set the sweeper up as in [Sweep to your cold wallet](./sweep.md) first, then follow the steps below.
 
 ## 1. A URI for every sweep
 
@@ -58,11 +60,11 @@ Each URI is paid once; the sweeper remembers the ones it has used. Write a new o
 
 ## If the receiver fails
 
-If the receiver is unreachable, answers with an error, or proposes a transaction that fails a check, the sweeper broadcasts the signed original instead: an ordinary payment to the receiver's address. BIP-78 lets the receiver broadcast it too. The URI counts as used either way.
+If the receiver is unreachable, answers with an error, or proposes a transaction that fails a check, the sweeper broadcasts the signed original instead, as an ordinary payment to the receiver's address. BIP-78 lets the receiver broadcast it too. The URI counts as used either way.
 
 ## Limits
 
-BIP-78 (v1) only: no BIP-77 directory, no OHTTP. Tested in [deadhop/wallet](https://github.com/deadhop/wallet)'s regtest suite against a receiver built on the `payjoin` crate, including the fallback.
+Only BIP-78 (v1) is supported, with no BIP-77 directory and no OHTTP. Tested in [deadhop/wallet](https://github.com/deadhop/wallet)'s regtest suite against a receiver built on the `payjoin` crate, including the fallback.
 
 ## Not run yet
 

@@ -9,12 +9,7 @@ The relay serves two small pages. Both are rendered on the server with no JavaSc
 
 ## The public status page
 
-On the relay's main address, for a browser (`GET /`):
-
-- the relay's name, description and public addresses;
-- uptime, open connections, events relayed, deliveries, **dropped** (green at 0, red otherwise) and refused;
-- the last hour as bars: events accepted per minute above the line, refusals below it;
-- what the relay carries, in one paragraph.
+On the relay's main address, for a browser (`GET /`), the page shows the relay's name, description and public addresses. Below them come uptime, open connections, events relayed, deliveries, **dropped** (green at 0, red otherwise) and refused. The last hour is drawn as bars, with events accepted per minute above the line and refusals below it. One paragraph says what the relay carries.
 
 It names no keys. Anyone can see how busy the relay is, but not whose traffic it carries.
 
@@ -22,13 +17,13 @@ It names no keys. Anyone can see how busy the relay is, but not whose traffic it
 
 ## The operator page
 
-On `DEADHOP_RELAY_STATS_LISTEN` (`127.0.0.1:7448` by default), with no sign-in, so keep it on loopback:
+The operator page listens on `DEADHOP_RELAY_STATS_LISTEN` (`127.0.0.1:7448` by default) and has no sign-in, so keep it on loopback. It shows the same numbers and chart as the public page, and more.
 
-- the same numbers and chart;
-- **the whitelist**: each key's label and npub, a green dot while a connection is authenticated as it, requests in and events published;
-- **traffic**: events by writer (whitelisted keys, anyone, health checks), events held for a later subscriber, events in memory, connections turned away, on probation and closed, AUTH results, bytes in and out;
-- **refusals** by reason (`invalid`, `restricted`, `auth-required`, `rate-limited`, `pow`, `duplicate`, `blocked`);
-- **limits**: every limit in effect.
+The whitelist lists each key's label and npub, with a green dot while a connection is authenticated as it, and the requests in and events published for each key.
+
+The traffic section counts events by writer (whitelisted keys, anyone, health checks), events held for a later subscriber and events in memory. It also counts connections turned away, on probation and closed, AUTH results, and bytes in and out.
+
+Refusals are broken down by reason (`invalid`, `restricted`, `auth-required`, `rate-limited`, `pow`, `duplicate`, `blocked`). The last section lists every limit in effect.
 
 ![The operator page during a flood](/relay/operator.png)
 

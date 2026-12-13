@@ -21,7 +21,7 @@ Anything else prints the usage and exits with status 2.
 
 ## With Docker Compose
 
-The images pass their arguments to `deadhop`:
+The images pass their arguments to `deadhop`, as in these examples.
 
 ```sh
 docker compose exec wallet deadhop wallet export                       # while it runs
@@ -31,6 +31,8 @@ docker compose run --rm --no-deps deadhop fingerprint node.lan:50002   # an Elec
 
 ## The other binaries
 
-- `deadhop-wallet` (the sweeping wallet): `run`, `once`, `status`. See [Configuration and commands](./wallet/configuration.md).
-- `deadhop-relay`: run the relay, or `check` its configuration. See the [relay's configuration](./relay/configuration.md).
-- `lnaddr-node` and `lnaddr-gateway`: see the [node](./lnaddr/node.md) and [gateway](./lnaddr/gateway.md) configuration.
+The sweeping wallet, `deadhop-wallet`, has the commands `run`, `once` and `status`; they are
+described in its [Configuration and commands](./wallet/configuration.md). `deadhop-relay` runs
+the relay, and its `check` command checks the configuration, as the [relay's configuration](./relay/configuration.md)
+page explains. For `lnaddr-node` and `lnaddr-gateway`, see the [node](./lnaddr/node.md) and
+[gateway](./lnaddr/gateway.md) configuration.

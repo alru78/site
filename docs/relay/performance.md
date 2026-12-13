@@ -7,15 +7,15 @@ description: Benchmark results for deadhop relay, with round trips per second, l
 
 ## How it was measured
 
-`bench/` in [deadhop/relay](https://github.com/deadhop/relay) starts the relay and plays every part over real WebSockets:
+`bench/` in [deadhop/relay](https://github.com/deadhop/relay) starts the relay and plays every part over real WebSockets.
 
-- **the service:** one connection that authenticates as the whitelisted key, subscribes to its requests, and answers each one with a signed ContextVM reply, as deadhop does;
-- **clients:** each one on its own connection and its own address, sending requests at a fixed rate and waiting for the answers;
-- **attackers:** connections from rotating addresses that send as fast as they can. They send valid spam requests to the service, duplicates, refused kinds, garbage, unscoped and snooping subscriptions, and oversized events. When the relay closes a connection, the attacker reconnects from a new address.
+The service is one connection that authenticates as the whitelisted key, subscribes to its requests, and answers each one with a signed ContextVM reply, as deadhop does. Each client has its own connection and its own address, and sends requests at a fixed rate and waits for the answers.
+
+Attackers connect from rotating addresses and send as fast as they can. They send valid spam requests to the service, duplicates, refused kinds, garbage, unscoped and snooping subscriptions, and oversized events. When the relay closes a connection, the attacker reconnects from a new address.
 
 Every connection claims its own address through `X-Forwarded-For`, with the bench's loopback listed as a trusted proxy, so the per-address limits act as they would on the internet.
 
-**Dropped** counts requests the relay accepted that never reached the service, plus answers it accepted that never reached their client.
+The dropped count is the number of requests the relay accepted that never reached the service, plus answers it accepted that never reached their client.
 
 ## Results
 
@@ -38,11 +38,9 @@ Do not run the floods on a desktop: they open thousands of sockets and can exhau
 
 ## Why it is fast
 
-- **Cheap checks first.** Kind, time, whitelist, budget and duplicates are all checked before the Schnorr signature.
-- **Indexed fan-out.** An event visits only the subscriptions of its author and recipients.
-- **Serialised once.** Subscribers get the exact bytes the event arrived as.
-- **Nothing waits on a socket.** Each connection has its own writer and a queue measured in bytes. A slow reader affects nobody else.
-- **Small buffers.** 8 KiB of WebSocket buffer each way per connection, instead of the usual 128 KiB.
+The cheap checks come first. Kind, time, whitelist, budget and duplicates are all checked before the Schnorr signature. Fan-out is indexed, so an event visits only the subscriptions of its author and recipients. Each event is serialised once: subscribers get the exact bytes it arrived as.
+
+Nothing waits on a socket. Each connection has its own writer and a queue measured in bytes, so a slow reader affects nobody else. Buffers are small, with 8 KiB of WebSocket buffer each way per connection instead of the usual 128 KiB.
 
 ## Run it yourself
 

@@ -14,12 +14,15 @@ deadhop runs next to your own bitcoin node. Three choices decide your setup. Eac
 
 ## What you need
 
-- **A bitcoin node with an Electrum server**: Bitcoin Core with Fulcrum or electrs, which most node packages offer. deadhop asks it about your addresses, so use your own. See [Connect your Electrum server](./electrum.md).
-- **A machine to run deadhop on**: the node itself is fine. It needs outbound access to the internet and to the Electrum server, and nothing inbound.
+You need a bitcoin node with an Electrum server, such as Bitcoin Core with Fulcrum or electrs, which most node packages offer. deadhop asks it about your addresses, so use your own. See [Connect your Electrum server](./electrum.md).
 
-**On Umbrel or StartOS:** deadhop payments is packaged for both, and uses the node's own Electrs or Fulcrum: [Run it on Umbrel](./deploy-umbrel.md), [Run it on StartOS](./deploy-startos.md). **On another node package** (RaspiBlitz, myNode and the like): these run Bitcoin Core with electrs or Fulcrum, and their app shows the Electrum server's address and port. Run deadhop with Docker Compose wherever Compose runs: on the node box if your package allows it, or on another Linux machine on the same network, pointed at that address ([Connect your Electrum server](./electrum.md), including [a server with no TLS port](./electrum.md#a-server-with-no-tls-port)).
-- **Docker with Compose**, or Rust 1.88 and Node 22 to build it yourself.
-- **A Nostr key for yourself**, in a browser extension (NIP-07). It is how you sign in to the dashboard. There are no accounts or passwords.
+You also need a machine to run deadhop on. The node itself is fine. It needs outbound access to the internet and to the Electrum server, and nothing inbound.
+
+deadhop payments is packaged for Umbrel and StartOS, and uses the node's own Electrs or Fulcrum there. See [Run it on Umbrel](./deploy-umbrel.md) and [Run it on StartOS](./deploy-startos.md). Other node packages (RaspiBlitz, myNode and the like) run Bitcoin Core with electrs or Fulcrum, and their app shows the Electrum server's address and port. Run deadhop with Docker Compose wherever Compose runs. That can be the node box if your package allows it, or another Linux machine on the same network, pointed at that address ([Connect your Electrum server](./electrum.md), including [a server with no TLS port](./electrum.md#a-server-with-no-tls-port)).
+
+To run it, you need Docker with Compose, or Rust 1.88 and Node 22 to build it yourself.
+
+To sign in to the dashboard, you need a Nostr key for yourself in a browser extension (NIP-07). There are no accounts or passwords.
 
 ## Get the source
 
@@ -78,7 +81,7 @@ deadhop never holds a key that can spend. It only needs your wallet's **account 
 
 ## Common setups
 
-Each one in detail, with what runs on which machine and its settings: [Deployment setups](./setups.md).
+[Deployment setups](./setups.md) describes each one in detail, with what runs on which machine and its settings.
 
 <div class="choices">
   <a href="./setups.html#_1-shop-next-to-the-node"><strong>Shop next to the node</strong><span>Compose on the node box, a generated wallet, the dashboard behind your TLS proxy. You invoice customers by hand.</span><em>Compose · generated wallet · only you</em></a>
@@ -95,7 +98,8 @@ Each one in detail, with what runs on which machine and its settings: [Deploymen
 
 ## Before the first real payment
 
-Go through the [production checklist](./deployment.md). Two items matter most:
+Go through the [production checklist](./deployment.md). Two items matter most.
 
-1. **The first address.** The service logs the address at index 0 when it starts. Your wallet must list that exact address. If it does not, stop: payments would go where your wallet cannot see them.
-2. **The recovery phrase.** With a generated wallet, write the 24 words down before you take a payment (`deadhop wallet export`). The dashboard warns until you have.
+First, check the first address. The service logs the address at index 0 when it starts. Your wallet must list that exact address. If it does not, stop, because payments would go where your wallet cannot see them.
+
+Second, with a generated wallet, write the 24 words of the recovery phrase down before you take a payment (`deadhop wallet export`). The dashboard warns until you have.

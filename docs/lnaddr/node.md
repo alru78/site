@@ -7,14 +7,14 @@ description: Configure lnaddr-node with built-in values, a TOML file, environmen
 
 ## Where settings come from
 
-Four layers, later ones winning (see [architecture](./architecture.md#configuration-layers)):
+Settings come from four layers, later ones winning (see [architecture](./architecture.md#configuration-layers)).
 
-1. **Built-in**: compile a TOML file into the binary: `LNADDR_NODE_BUILTIN="$(cat node.toml)" cargo build --release`. Use it for appliances and images that should carry their own settings. Point at secret files; never put secrets in it.
-2. **File**: `lnaddr-node --config /etc/lnaddr/node.toml`, or `LNADDR_NODE_CONFIG=/etc/lnaddr/node.toml`. `--config` wins when both are given.
-3. **Environment**: `LNADDR_NODE_*` (below).
-4. **Remote**: addresses and limits, and relays and proxies, saved over ContextVM by an admin key, when switched on.
+1. The built-in layer is a TOML file compiled into the binary with `LNADDR_NODE_BUILTIN="$(cat node.toml)" cargo build --release`. Use it for appliances and images that should carry their own settings. Point at secret files; never put secrets in it.
+2. The file is read from `lnaddr-node --config /etc/lnaddr/node.toml`, or `LNADDR_NODE_CONFIG=/etc/lnaddr/node.toml`. `--config` wins when both are given.
+3. The environment is `LNADDR_NODE_*` (below).
+4. Remote settings are addresses and limits, and relays and proxies, saved over ContextVM by an admin key, when switched on.
 
-The built-in layer and the file are both TOML with the same keys. The environment covers most of them, but not all: the [table of every setting](#every-setting) shows which name each setting has in each.
+The built-in layer and the file are both TOML with the same keys. The environment covers most of them, but not all. The [table of every setting](#every-setting) shows which name each setting has in each.
 
 `lnaddr-node check` prints the configuration in effect (secrets as `(set)`) and which sources were read. Run it after every change.
 
@@ -22,23 +22,26 @@ The built-in layer and the file are both TOML with the same keys. The environmen
 
 ### Layout
 
-The file has **top-level keys** and four **tables**: `[backend]`, `[limits]`, `[sources]`, and one `[addresses.NAME]` per address.
+The file has top-level keys and four kinds of table. They are `[backend]`, `[limits]` and `[sources]`, plus one `[addresses.NAME]` per address.
 
-- **Top-level keys come first,** before the first `[table]` line. A key below a table header belongs to that table: `socks5 = "…"` written under `[backend]` means `backend.socks5`, which does not exist.
-- **Unknown keys are refused.** A misspelled or misplaced key stops the node at start with an error naming it (`unknown field …`), so nothing is ever ignored silently.
-- **Values have TOML types:** text in double quotes (`"lnd"`), lists in brackets (`["wss://a", "wss://b"]`), numbers bare (`600`), switches `true` or `false` (not `"on"`).
-- **A table can be written three ways,** all equal. Use whichever reads best:
+Top-level keys come first, before the first `[table]` line. A key below a table header belongs to that table. Written under `[backend]`, `socks5 = "…"` means `backend.socks5`, which does not exist.
 
-  ```toml
-  sources = { remote = true }     # an inline table, at the top level
-  # or
-  sources.remote = true           # a dotted key, at the top level
-  # or
-  [sources]                       # a table header
-  remote = true
-  ```
+Unknown keys are refused. A misspelled or misplaced key stops the node at start with an error naming it (`unknown field …`), so nothing is ever ignored silently.
 
-- **Address names with a dot need quotes** in the header: `[addresses."first.last"]`. Names without one need none: `[addresses.you]`.
+Values have TOML types. Text goes in double quotes (`"lnd"`), lists in brackets (`["wss://a", "wss://b"]`), numbers bare (`600`), and switches are `true` or `false` (not `"on"`).
+
+A table can be written three ways, all equal. Use whichever reads best.
+
+```toml
+sources = { remote = true }     # an inline table, at the top level
+# or
+sources.remote = true           # a dotted key, at the top level
+# or
+[sources]                       # a table header
+remote = true
+```
+
+Address names with a dot need quotes in the header, as in `[addresses."first.last"]`. Names without one need none, as in `[addresses.you]`.
 
 ### A complete file
 
@@ -112,11 +115,11 @@ description = "Tips for the shop"
 | `backend.timeout_secs` | `LNADDR_NODE_BACKEND_TIMEOUT_SECS` | seconds per backend call; values outside 1 to 60 are brought into it | `10` |
 | `backend.insecure_http` | `LNADDR_NODE_BACKEND_INSECURE_HTTP` | allow `http://` to a public host (sends the credential in the clear) | `false` |
 
-If both `secret` and `secret_file` are set, `secret` is used. If both `tls_cert_sha256` and `tls_cert_file` are set, `tls_cert_sha256` is used. This holds whichever layers they come from: a `backend.secret` in the file beats `LNADDR_NODE_BACKEND_SECRET_FILE` in the environment.
+If both `secret` and `secret_file` are set, `secret` is used. If both `tls_cert_sha256` and `tls_cert_file` are set, `tls_cert_sha256` is used. This holds whichever layers they come from, so a `backend.secret` in the file beats `LNADDR_NODE_BACKEND_SECRET_FILE` in the environment.
 
 ### `[limits]`
 
-File only (built-in or file): no environment variables. With remote settings on, an admin can change all but `concurrent`.
+These come from the built-in layer or the file only. There are no environment variables for them. An admin can change all but `concurrent` if remote settings are switched on.
 
 | TOML key | Value | Default |
 | --- | --- | --- |
@@ -129,7 +132,7 @@ A value out of range stops the node at start with the reason.
 
 ### `[addresses.NAME]`
 
-One table per address. `NAME` is the part before the `@`: 1 to 64 characters of lower-case `a-z`, `0-9`, `-`, `_` and `.`.
+One table per address. `NAME` is the part before the `@`, 1 to 64 characters of lower-case `a-z`, `0-9`, `-`, `_` and `.`.
 
 | TOML key | Value | Default |
 | --- | --- | --- |
@@ -141,7 +144,7 @@ One table per address. `NAME` is the part before the `@`: 1 to 64 characters of 
 
 phoenixd and LNbits make invoices in whole satoshis, so with them the range must hold at least one whole satoshi.
 
-The environment can only give names: `LNADDR_NODE_ADDRESSES=alice,bob` serves each with `min_sendable = 1000` (1 sat), `max_sendable = 1000000000` (1,000,000 sat), `description = "Pay alice"`, no comments and any domain. For other values, use the file.
+The environment can only give names. `LNADDR_NODE_ADDRESSES=alice,bob` serves each with `min_sendable = 1000` (1 sat), `max_sendable = 1000000000` (1,000,000 sat), `description = "Pay alice"`, no comments and any domain. For other values, use the file.
 
 ### `[sources]`
 
@@ -151,7 +154,7 @@ The environment can only give names: `LNADDR_NODE_ADDRESSES=alice,bob` serves ea
 | `sources.env` | none | read the `LNADDR_NODE_*` variables | `true` |
 | `sources.remote` | `LNADDR_NODE_REMOTE` | let admins change addresses, limits, relays and proxies | `false` |
 
-A source switched off by one layer stays off: a later layer cannot switch it back on. So only the built-in layer can switch off the file, and the built-in layer or the file can switch off the environment. To run **only** on built-in values, build with:
+A source switched off by one layer stays off, and a later layer cannot switch it back on. So only the built-in layer can switch off the file, and the built-in layer or the file can switch off the environment. To run **only** on built-in values, build with:
 
 ```toml
 sources = { file = false, env = false, remote = false }
@@ -176,16 +179,13 @@ Each layer only changes what it sets. For each kind of setting:
 | addresses | `[addresses.NAME]` | adds its names; a name already defined is **replaced whole** |
 | sources | `sources.*` | can switch a source off for good, or switch on one nobody switched off |
 
-What that means in practice:
+In practice, `LNADDR_NODE_RELAYS=wss://relay.example.com` drops the file's relays (and the defaults), so list every relay you want. `LNADDR_NODE_ADDRESSES=you` next to a file with `[addresses.you]` replaces your custom range and description with the defaults (1 to 1,000,000 sat, "Pay you"), so define each address in one place. An empty variable (`LNADDR_NODE_RELAYS=`) counts as unset.
 
-- `LNADDR_NODE_RELAYS=wss://relay.example.com` drops the file's relays (and the defaults). List every relay you want.
-- `LNADDR_NODE_ADDRESSES=you` next to a file with `[addresses.you]` replaces your custom range and description with the defaults (1 to 1,000,000 sat, "Pay you"). Define each address in one place.
-- An empty variable (`LNADDR_NODE_RELAYS=`) counts as unset.
-- With remote settings on, a saved address table (`remote.toml`) replaces the whole configured table, and saved limits replace the keys they set.
+Once remote settings are on, a saved address table (`remote.toml`) replaces the whole configured table, and saved limits replace the keys they set.
 
 ## From environment variables to TOML
 
-The rule: drop `LNADDR_NODE_`, write the rest in lower case, and put `BACKEND_*` variables in `[backend]`. The exceptions:
+Drop `LNADDR_NODE_`, write the rest in lower case, and put `BACKEND_*` variables in `[backend]`. The exceptions are below.
 
 | Environment variable | TOML |
 | --- | --- |
@@ -196,7 +196,7 @@ The rule: drop `LNADDR_NODE_`, write the rest in lower case, and put `BACKEND_*`
 | comma-separated lists | TOML lists: `"a,b"` becomes `["a", "b"]` |
 | `on` / `off` | `true` / `false` |
 
-In the environment, lists are comma-separated (spaces around entries are dropped), switches take `1`, `true`, `yes` or `on` and `0`, `false`, `no` or `off`, and numbers are plain digits.
+In the environment, lists are comma-separated (spaces around entries are dropped). Switches take `1`, `true`, `yes` or `on` and `0`, `false`, `no` or `off`. Numbers are plain digits.
 
 For example, this environment:
 
@@ -251,26 +251,27 @@ The node keeps a record of every invoice it makes, with the payer's LUD-12 comme
 | `lookup_invoice` | admins | `payment_hash` | one invoice: `payment_hash`, `name`, `domain`, `amount_msat`, `comment`, `pr`, `state`, `created_at`, `expires_at`, `settled_at`, `preimage` |
 | `verify_invoice` | gateways, admins | `name`, `domain`, `payment_hash` | `settled`, `preimage` (once settled), `pr` |
 
-- Before answering, the node asks the backend about invoices that may still be paid, at most every 2 seconds per invoice and at most 30 times a minute in all (past that, an invoice is answered as recorded until the next minute). It stops asking once an invoice is paid, or 5 minutes after it expired. A payment hash the node did not make never reaches the backend.
-- A preimage from the backend that does not hash to the payment hash is not believed: the call fails with `backend_failed`, and the node's last error says why.
-- To record payments for a supporter wall or a tip page, poll `list_invoices` from an admin key, passing the last `next_cursor` you got: the payer can close the tab before paying, and the payment still shows up here. The cursor follows the order the node saw payments in, so one it learns about late is not skipped; `since` filters by the backend's own payment time and can miss such a payment.
-- From the gateway, `lnaddr-gateway node invoices` and its web interface's *Payments* page read the same record with the gateway's admin key (see [admin web and CLI](./admin.md#payments)).
-- `lnaddr-node check` makes its test invoice without recording it, so it is safe to run next to the serving node.
-- With Core Lightning, the rune must allow `listinvoices` (see [Lightning backends](./backends.md#core-lightning-clnrest)).
+Before answering, the node asks the backend about invoices that may still be paid, at most every 2 seconds per invoice and at most 30 times a minute in all (past that, an invoice is answered as recorded until the next minute). It stops asking once an invoice is paid, or 5 minutes after it expired. A payment hash the node did not make never reaches the backend. A preimage from the backend that does not hash to the payment hash is not believed. The call then fails with `backend_failed`, and the node's last error says why.
+
+To record payments for a supporter wall or a tip page, poll `list_invoices` from an admin key, passing the last `next_cursor` you got. The payer can close the tab before paying, and the payment still shows up here. The cursor follows the order the node saw payments in, so one it learns about late is not skipped. `since` filters by the backend's own payment time and can miss such a payment.
+
+From the gateway, `lnaddr-gateway node invoices` and its web interface's *Payments* page read the same record with the gateway's admin key (see [admin web and CLI](./admin.md#payments)).
+
+`lnaddr-node check` makes its test invoice without recording it, so it is safe to run next to the serving node. With Core Lightning, the rune must allow `listinvoices` (see [Lightning backends](./backends.md#core-lightning-clnrest)).
 
 ## Remote settings
 
-With remote settings on, an admin key listed in `admins` can call `set_address`, `remove_address` and `set_limits`. The first change saves the whole address table to `remote.toml`, and from then on that table replaces the configured one. Delete `remote.toml` to go back to the configured addresses. `concurrent`, the backend and the keys are never remote.
+When remote settings are on, an admin key listed in `admins` can call `set_address`, `remove_address` and `set_limits`. The first change saves the whole address table to `remote.toml`, and from then on that table replaces the configured one. Delete `remote.toml` to go back to the configured addresses. `concurrent`, the backend and the keys are never remote.
 
 ## Relays and proxies
 
-The node's relay connections run on deadhop's network engine, the same one as the payment service, with one lane (`node`) for its one key. Each relay goes where the routing rules say: through a proxy, a proxy group (failover, round robin or chaos), straight, or nowhere; a relay no rule matches takes the default route. The node probes its proxies every minute against the relays they carry, moves only the relays whose route changed, and checks every relay end to end every 5 minutes.
+The node's relay connections run on deadhop's network engine, the same one as the payment service, with one lane (`node`) for its one key. Each relay goes where the routing rules say. It may go through a proxy or a proxy group (failover, round robin or chaos), go straight, or go nowhere. A relay no rule matches takes the default route. The node probes its proxies every minute against the relays they carry, moves only the relays whose route changed, and checks every relay end to end every 5 minutes.
 
 The configuration is the baseline. `relays` are the relays, and `socks5` (if set) becomes a list of one proxy with the default route through it and the kill switch when it is down, so the node never connects straight, as before. Existing configurations keep working unchanged.
 
-With remote settings on, an admin can change the relays, relay names, proxies, groups, routing rules, the offline policy and the I2P name registries (`update_network`), and go back to the configuration (`reset_network`). With `proxy_locked`, every proxy setting stays host-only: proxies saved in `network.json` are ignored and the configured one is used, and relays and relay names can still be changed. Whenever admins cannot change the proxies (`proxy_locked`, or remote settings off), they can test only the listed proxies, by id, and cannot look up I2P names, so no admin key can make the node connect out through a proxy of its choosing.
+Remote settings let an admin change the relays, relay names, proxies, groups, routing rules, the offline policy and the I2P name registries (`update_network`), and go back to the configuration (`reset_network`). With `proxy_locked`, every proxy setting stays host-only. Proxies saved in `network.json` are ignored and the configured one is used, and relays and relay names can still be changed. Whenever admins cannot change the proxies (`proxy_locked`, or remote settings off), they can test only the listed proxies, by id, and cannot look up I2P names, so no admin key can make the node connect out through a proxy of its choosing.
 
-A remote relay list must keep at least one of the configured relays. The gateways were set up with those, and the node cannot know which relays they listen on: a list without any of them would cut every gateway off, and nothing would undo it, since the new relays do connect. While nothing reachable is left on the default route, the offline policy decides:
+A remote relay list must keep at least one of the configured relays. The gateways were set up with those, and the node cannot know which relays they listen on. A list without any of them would cut every gateway off, and nothing would undo it, since the new relays do connect. While nothing reachable is left on the default route, the offline policy decides:
 
 | Policy | Relays | Served |
 | --- | --- | --- |
@@ -279,12 +280,9 @@ A remote relay list must keep at least one of the configured relays. The gateway
 | `invoicing_only` | straight | gateways only; admins are refused (a key listed as both acts as a gateway) |
 | `open` | straight | everyone |
 
-The node protects its own way back in:
+The node protects its own way back in. A change that would point the default route at a proxy or group that is down now is refused. After a change of proxy list, if none of the new proxies is reachable within 3 minutes, the previous proxies come back. New relays get 30 seconds to connect, and if none does, the previous relays come back.
 
-- A change that would point the default route at a proxy or group that is down now is refused.
-- After a change of proxy list, if none of the new proxies is reachable within 3 minutes, the previous proxies come back.
-- New relays get 30 seconds to connect; if none does, the previous relays come back.
-- If saved relays have had nothing connected for 10 minutes, or none connects at start, the node goes back to the configured relays. Only the relays: saved proxies stay, and with them the offline policy, so the kill switch still holds.
+If saved relays have had nothing connected for 10 minutes, or none connects at start, the node goes back to the configured relays. Only the relays go back. Saved proxies stay, and with them the offline policy, so the kill switch still holds.
 
 ## Files in the data directory
 
@@ -300,8 +298,8 @@ Relay results (each health check and each reply sent) are kept in memory only, t
 
 ## The network console
 
-The standalone network console (`console/` in [deadhop/js](https://github.com/deadhop/js)) manages these settings from a browser: it signs in with an admin key over ContextVM and reads `get_info`, `get_network`, `get_health`, `get_relay_history`, `check_relays`, `check_proxy`, `resolve_i2p_name` and `get_privacy_audit`, and saves with `update_network`. Only admins are answered; a gateway never sees these tools. The node's `get_info` answers in the shape the console expects (the payment fields are fixed: no public invoicing, no proof of work). The node accepts only ephemeral gift wraps (kind 21059), so the console's client must send those.
+The standalone network console (`console/` in [deadhop/js](https://github.com/deadhop/js)) manages these settings from a browser. It signs in with an admin key over ContextVM and reads `get_info`, `get_network`, `get_health`, `get_relay_history`, `check_relays`, `check_proxy`, `resolve_i2p_name` and `get_privacy_audit`, and saves with `update_network`. Only admins are answered; a gateway never sees these tools. The node's `get_info` answers in the shape the console expects (the payment fields are fixed, with no public invoicing and no proof of work). The node accepts only ephemeral gift wraps (kind 21059), so the console's client must send those.
 
 The privacy audit on the node has no Electrum checks (it has no chain backend), never announces itself, and names `LNADDR_NODE_PROXY_LOCKED` for the proxy lock (or, with remote settings off, `LNADDR_NODE_REMOTE`).
 
-The gateway runs its relays on the same engine and serves the same console tools to its own admins: see [gateway configuration](./gateway.md#relays-and-proxies).
+The gateway runs its relays on the same engine and serves the same console tools to its own admins. See [gateway configuration](./gateway.md#relays-and-proxies).

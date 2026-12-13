@@ -170,7 +170,7 @@ and replaced. When every pool address is busy, new invoices get new addresses as
 
 ## Address recycling
 
-An invoice nobody pays leaves an address nobody ever paid. Handing that address to a later invoice links no payments together, and it keeps the indices in use low, so the gap your wallet has to look across stays small ([the gap limit](./watch-only.md#the-gap-limit)).
+An invoice nobody pays leaves an address nobody ever paid. Handing that address to a later invoice links nothing on the public record, and it keeps the indices in use low, so the gap your wallet has to look across stays small ([the gap limit](./watch-only.md#the-gap-limit)).
 
 Two rules decide which addresses come back.
 

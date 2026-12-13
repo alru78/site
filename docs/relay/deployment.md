@@ -81,7 +81,7 @@ Run the relay next to deadhop and whitelist only the admin key. The dashboard th
 
 - Give it a name with TLS (for example behind the same Traefik as the dashboard), or reach it over Tor, I2P or FIPS. On mainnet, deadhop accepts plain `ws://` relays only on loopback and on `.onion`, `.i2p` and `.fips` hosts.
 - In the dashboard, under **Network › Relays**, add the relay and set it as the admin key's relay. Keep at least one other relay for the admin key until this one has proved itself.
-- Add it to `relays` in the dashboard's `config.json` so the browser uses it too.
+- Add it only to the [restricted operator instance](../dashboard.md#separate-administration-and-checkout). Everyone who can load a dashboard can read its configuration.
 
 ## As a fallback next to public relays
 

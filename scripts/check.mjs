@@ -205,11 +205,10 @@ for (const p of PAGES) {
   }
 }
 
-// Every setting the docs name exists in the source. The sources are the other deadhop
-// repositories, checked out next to this one in the stack checkout; a lone clone of
-// this repository skips this check.
-const repo = resolve(root, '..');
-const sources = ['server/src', 'server/crates', 'server/tests', 'wallet/src', 'wallet/tests', 'relay/src', 'lnaddr/src', 'js/dashboard/deploy', 'scripts', 'relay/deploy']
+// A standalone checkout needs no neighboring files. Opt in to checking settings
+// against the component sources with an explicit directory.
+const repo = process.env.DEADHOP_WORKSPACE;
+const sources = !repo ? [] : ['server/src', 'server/crates', 'server/tests', 'wallet/src', 'wallet/tests', 'relay/src', 'lnaddr/src', 'js/dashboard/deploy', 'scripts', 'relay/deploy']
   .map((d) => join(repo, d))
   .filter(existsSync)
   .flatMap(walk)
@@ -222,7 +221,7 @@ for (const f of sources.filter((f) => f.includes(`${'/'}relay${'/'}src${'/'}`)))
   for (const [, n] of text.matchAll(/"([A-Z][A-Z0-9_]+)"/g)) known.add(`DEADHOP_RELAY_${n}`);
   for (const [, n] of text.matchAll(/"\{\}_([A-Z0-9_]+)"/g)) for (const net of ['TOR', 'I2P', 'FIPS']) known.add(`DEADHOP_RELAY_${net}_${n}`);
 }
-if (!sources.length) console.log('settings check skipped: the other deadhop repositories are not next to this one');
+if (repo && !sources.length) throw new Error('No component sources under DEADHOP_WORKSPACE');
 // Names the docs ask the reader to define in their own code.
 known.add('DEADHOP_BACKEND_NSEC');
 if (sources.length) {
@@ -245,11 +244,12 @@ for (const f of all.filter((f) => f.endsWith('.md'))) {
 
 // Private values must never ship. Read them without printing them.
 const secrets = [];
-const envLocal = join(root, '..', '.env.local');
+const envLocal = process.env.CHECK_PRIVATE_FILE || join(repo || root, '.env.local');
 if (existsSync(envLocal)) {
   for (const line of readFileSync(envLocal, 'utf8').split('\n')) {
-    const v = line.split('=').slice(1).join('=').trim();
-    if (v.length >= 6) secrets.push(v);
+    if (!line.trim() || line.trimStart().startsWith('#')) continue;
+    const value = line.slice(line.indexOf('=') + 1).trim().replace(/^["']|["']$/g, '');
+    for (const v of value.split(',')) if (v.trim().length >= 6) secrets.push(v.trim());
   }
 }
 if (process.env.CHECK_PRIVATE) secrets.push(...process.env.CHECK_PRIVATE.split(',').filter(Boolean));

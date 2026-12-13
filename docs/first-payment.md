@@ -39,19 +39,19 @@ Find your Electrum server's address and port in your node's app or settings. Ful
 **With a TLS port**, read its certificate's fingerprint:
 
 ```sh
-docker compose run --rm --no-deps deadhop fingerprint 192.168.1.20:50002
+docker compose run --rm --no-deps deadhop fingerprint 192.0.2.20:50002
 ```
 
 The command builds the image the first time, so give it a few minutes. It prints two lines starting with `DEADHOP_ELECTRUM`. Keep them. [Connect your Electrum server](./electrum.md) explains how to check the fingerprint on the node.
 
-**With plain TCP only**, use `DEADHOP_ELECTRUM=192.168.1.20:50001` in the next step, on your own network. The service will warn that the link is unencrypted ([why](./electrum.md#a-server-with-no-tls-port)).
+**With plain TCP only**, use `DEADHOP_ELECTRUM=192.0.2.20:50001` in the next step, on your own network. The service will warn that the link is unencrypted ([why](./electrum.md#a-server-with-no-tls-port)).
 
 ## 3. Write `.env`
 
 Create `.env` next to `compose.yaml`:
 
 ```sh
-DEADHOP_ELECTRUM=tls://192.168.1.20:50002
+DEADHOP_ELECTRUM=tls://192.0.2.20:50002
 DEADHOP_ELECTRUM_CERT_SHA256=<the fingerprint>
 DEADHOP_ADMINS=npub1…your key…
 DEADHOP_NAME=My first deadhop

@@ -19,7 +19,7 @@ Every connection claims its own address through `X-Forwarded-For`, with the benc
 
 ## Results
 
-Run on 2026-11-23 inside one Linux container limited to **2 CPUs and 1 GiB of memory** (OrbStack on an Apple Silicon laptop), with the relay, every client and every attacker sharing those two CPUs. Results are in `relay/bench/results/2026-11-23/`.
+Run on 2026-11-23 inside one Linux container limited to **2 CPUs and 1 GiB of memory** (a local ARM64 container runtime), with the relay, every client and every attacker sharing those two CPUs. Results are in `relay/bench/results/2026-11-23/`.
 
 | Run | Clients × rate | Attackers | Round trips/s | Dropped | Refused | p50 / p99 latency | Attack messages | Peak memory |
 | --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |

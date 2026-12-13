@@ -21,3 +21,8 @@ jobs:
       - run: npm ci
       - run: npm run build
       - run: npm run check
+      - name: Check generated publication
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y tesseract-ocr
+          python3 .github/scripts/publication.py dist

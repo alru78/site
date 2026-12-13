@@ -37,6 +37,11 @@ jobs:
         run: npm run build
       - name: Check (links, metadata, llms.txt, sitemap, brand copies)
         run: npm run check
+      - name: Check publication files and screenshot text
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y tesseract-ocr
+          python3 .github/scripts/publication.py dist
       - name: Hand the commit to the deploy
         env:
           DEPLOY_REPO: ${{ secrets.DEPLOY_REPO }}

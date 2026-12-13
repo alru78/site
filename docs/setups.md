@@ -19,7 +19,7 @@ You invoice customers yourself from the dashboard. One machine does everything.
 | A static host or small server | The dashboard again, over HTTPS, for customers' payment links. Not your home: a forwarded port would put your home address on every link |
 
 ```sh
-DEADHOP_ELECTRUM=192.168.1.20:50001       # the box's address on your network, not 127.0.0.1;
+DEADHOP_ELECTRUM=192.0.2.20:50001       # the box's address on your network, not 127.0.0.1;
                                           # plain TCP warns: prefer tls:// (see Connect your Electrum server)
 DEADHOP_ADMINS=npub1you…
 DEADHOP_NAME=Corner Bakery
@@ -41,7 +41,7 @@ Payments go to your hardware wallet. The server holds nothing that can spend, an
 | Your computer | Sparrow (or your wallet's app), watching the same account, with a raised gap limit |
 
 ```sh
-DEADHOP_ELECTRUM=192.168.1.20:50001
+DEADHOP_ELECTRUM=192.0.2.20:50001
 DEADHOP_ADMINS=npub1you…
 DEADHOP_XPUB=zpub6…                       # a Native SegWit account on your hardware wallet, used only by deadhop
 ```
@@ -61,7 +61,7 @@ You start with a generated wallet, and the sweeper moves its balance to your col
 | Anywhere | Your cold wallet, which only needs to receive |
 
 ```sh
-DEADHOP_ELECTRUM=192.168.1.20:50001
+DEADHOP_ELECTRUM=192.0.2.20:50001
 DEADHOP_ADMINS=npub1you…
 DEADHOP_WALLET_DESTINATION=zpub6…         # your cold wallet's account key
 DEADHOP_WALLET_THRESHOLD_SAT=2000000
@@ -84,7 +84,7 @@ Visitors create invoices from your web page. Each request carries proof of work 
 | Your web server | Your site, with `@deadhop/react`, `@deadhop/solid`, `@deadhop/svelte` or `@deadhop/client`; a check of each invoice before fulfilment |
 
 ```sh
-DEADHOP_ELECTRUM=192.168.1.20:50001
+DEADHOP_ELECTRUM=192.0.2.20:50001
 DEADHOP_ADMINS=npub1you…
 DEADHOP_XPUB=zpub6…
 DEADHOP_PUBLIC_INVOICING=true
@@ -107,7 +107,7 @@ Nobody but you and your backend can create an invoice. Your backend makes one pe
 | Your web server | Your backend, with `@deadhop/client` and a key of its own |
 
 ```sh
-DEADHOP_ELECTRUM=192.168.1.20:50001
+DEADHOP_ELECTRUM=192.0.2.20:50001
 DEADHOP_ADMINS=npub1you…,npub1backend…   # your key and the backend's
 DEADHOP_XPUB=zpub6…
 ```
@@ -177,7 +177,7 @@ Customers use public relays; you reach the dashboard through a relay on your own
 | --- | --- |
 | Your node box | deadhop, and `deadhop-relay` whitelisting the admin key only |
 
-See the relay's [On your home network, for admin traffic](./relay/deployment.md#on-your-home-network-for-admin-traffic). In the dashboard's **Network** tab, give the home relay to the administration key only, and set `DEADHOP_DASHBOARD_ADMIN_RELAYS` to it with Compose.
+Follow [On your home network, for admin traffic](./relay/deployment.md#on-your-home-network-for-admin-traffic). Give the home relay to the administration key only. Use a [separate restricted dashboard](./dashboard.md#separate-administration-and-checkout) for this key. Keep the public checkout on invoice relays.
 
 ## 9. Lightning too
 

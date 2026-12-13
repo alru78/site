@@ -59,7 +59,7 @@ Without a pin, `tls://` checks the certificate against the public authorities an
 electrs, and some node packages, offer plain TCP only. On a network you trust, the plain address works across machines:
 
 ```sh
-DEADHOP_ELECTRUM=192.168.1.20:50001
+DEADHOP_ELECTRUM=192.0.2.20:50001
 ```
 
 The service then warns on every start, and on the dashboard: *DEADHOP_ELECTRUM is not on this machine: the link is unencrypted and whoever runs or can intercept that server decides which invoices look paid.* Use it only on your own network, or put a TLS proxy in front of the server and pin that.

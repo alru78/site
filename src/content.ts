@@ -71,7 +71,7 @@ export const benefits: { title: string; body: string }[] = [
 
 // Stated plainly so nobody has to dig for them.
 export const limits: string[] = [
-  'It is new, beta software: reviewed, not audited. Start with small amounts, received to a wallet you control.',
+  'It is new, beta software: reviewed, not audited, and there could be bugs. It has only been tested with small amounts, so start small, received to a wallet you control. The optional sweeper is alpha, an earlier stage still.',
   'A taken-over service host can hand out its own addresses, so future payments go to it. Funds already received stay where they are.',
   'Whoever serves the checkout page is trusted by the customers who use it. Host it yourself.',
   'Your Electrum server is trusted. Run your own and keep it on a private network.',

@@ -72,12 +72,12 @@ npm run dev    # the landing page with live reload (npm run docs:dev for the doc
 
 `scripts/check.mjs` runs against `dist/` and fails on a broken internal link, missing metadata
 or structured data, an `llms.txt` or sitemap entry that does not resolve, a docs page missing
-from the map (or a map entry with no page), or a brand file that drifted.
-
-Run `DEADHOP_WORKSPACE=/path/to/stack npm run check` to compare documented settings
-with local component sources. For private literal checks use a local `.env.local`,
-`CHECK_PRIVATE_FILE` or comma-separated `CHECK_PRIVATE`. Keep private inputs out
-of untrusted pull request builds.
+from the map (or a map entry with no page), or a brand file that drifted. If an `.env.local`
+sits in the parent folder (or `CHECK_PRIVATE_FILE` names one), it also makes sure none of its
+values were published. It also checks that every `DEADHOP_*` and `LNADDR_*` setting the docs
+name exists in the source. That last check reads the other deadhop repositories from the parent
+folder, as they are laid out in a [deadhop/stack](https://github.com/deadhop/stack) checkout
+after `just clone` (or from `DEADHOP_WORKSPACE`); a lone clone of this repository skips it.
 
 `SITE_URL` sets the public origin (canonical links, sitemap, Open Graph, `llms.txt`), and may
 include a path. Local builds fall back to the preview server.

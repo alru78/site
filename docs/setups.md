@@ -177,7 +177,7 @@ Customers use public relays; you reach the dashboard through a relay on your own
 | --- | --- |
 | Your node box | deadhop, and `deadhop-relay` whitelisting the admin key only |
 
-Follow [On your home network, for admin traffic](./relay/deployment.md#on-your-home-network-for-admin-traffic). Give the home relay to the administration key only. Use a [separate restricted dashboard](./dashboard.md#separate-administration-and-checkout) for this key. Keep the public checkout on invoice relays.
+See the relay's [On your home network, for admin traffic](./relay/deployment.md#on-your-home-network-for-admin-traffic). In the dashboard's **Network** tab, give the home relay to the administration key only, and set `DEADHOP_DASHBOARD_ADMIN_RELAYS` to it with Compose.
 
 ## 9. Lightning too
 

@@ -9,9 +9,7 @@ The dashboard is a static page. It talks to the service only through the relays,
 
 ## With Compose
 
-The container listens on port 8080 inside Docker. It writes the public keys and the explicit `DEADHOP_DASHBOARD_RELAYS` list to `config.json`. Anyone who can reach the page can read that file before signing in. The image requires that list. Compose supplies public defaults independently of `DEADHOP_RELAYS`. If you change the service relays, choose at least one matching invoice relay for the browser.
-
-[Run it with Docker Compose](./deploy-compose.md#_6-reach-the-dashboard) shows how to publish the port on loopback. Put TLS in front, for example with Caddy.
+The `dashboard` container serves it on port 8080 inside Docker and writes its `config.json` at start, from the service's public keys and your relays: `DEADHOP_DASHBOARD_RELAYS` if set, otherwise `DEADHOP_RELAYS`. If the administration key listens on other relays than the public key, list those in `DEADHOP_DASHBOARD_ADMIN_RELAYS`. [Run it with Docker Compose](./deploy-compose.md#_6-reach-the-dashboard) shows how to publish that port on loopback. Then put TLS in front, for example with Caddy:
 
 ```text
 pay.example.com {
@@ -23,14 +21,6 @@ pay.example.com {
 	}
 }
 ```
-
-## Separate administration and checkout
-
-Use one public instance for customer payments and a second instance reachable only by operators. Both may use the same public keys. Keep the public instance on the invoice relays. Keep private addresses out of its environment, static assets and proxy routes.
-
-On the **restricted instance only**, set `DEADHOP_DASHBOARD_OPERATOR_ONLY=true` and `DEADHOP_DASHBOARD_ADMIN_RELAYS` to the operator relay list. The flag permits publishing the list to that instance's visitors. Enforce access at the network or proxy before starting it. The flag provides no authentication. Serve operator-only static configurations with the same restriction. Share payment links using the public dashboard origin.
-
-When upgrading, replace the dashboard and service together. Remove any old static copies of `relays.json`, refresh cached configuration and check both JSON paths as a signed-out visitor. The dashboard returns 404 for the old relay feed. Previously exposed private addresses may need to change.
 
 ## Anywhere else
 
@@ -82,7 +72,7 @@ The dashboard's own `config.json` keeps naming the original key (`serverPubkey`)
 - It has a strict Content-Security-Policy and requests nothing but `config.json` and the relay websockets.
 - It refuses to run inside a frame.
 - It shows the service key it talks to at the bottom, so customers can compare it with the one you publish.
-- It uses only the hosted list. Update the browser configuration before moving the last relay it shares with the service.
+- It follows relay changes you make from the dashboard: the service writes its live relays to a shared `relays.json` that the page reads (Compose sets this up).
 
 ## Set up from the dashboard
 
@@ -92,7 +82,7 @@ A service that has never been set up (no operator: `DEADHOP_ADMINS` unset and `D
 2. **Chain backend:** your Electrum server, and the command that prints its certificate fingerprint.
 3. **Operators:** paste a public key, ask your browser extension for one, or create a passkey (below).
 4. **Access and relays:** public invoicing, relays, an optional name and SOCKS proxy.
-5. **Review and copy:** the settings as `.env` (Docker Compose), plain environment variables, compose `environment:`, systemd, shell `export` or a Kubernetes Secret.
+5. **Review and copy:** the settings as `.env` (Docker Compose), Coolify, compose `environment:`, systemd, shell `export` or a Kubernetes Secret.
 
 On Umbrel and StartOS (`DEADHOP_DASHBOARD_PLATFORM`, set by their packages) the page skips what the platform sets (the network, the Electrum server, the generated wallet) and ends with the fields for that platform's settings instead: [Run it on Umbrel](./deploy-umbrel.md), [Run it on StartOS](./deploy-startos.md).
 

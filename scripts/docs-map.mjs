@@ -82,6 +82,7 @@ export const PRODUCTS = [
       ['lnaddr/quickstart', 'tutorial', 'Quick start'],
       ['lnaddr/backends', 'howto', 'Connect your Lightning backend'],
       ['lnaddr/reverse-proxies', 'howto', 'Put it behind a reverse proxy'],
+      ['lnaddr/platforms', 'howto', 'Run the node on Umbrel or StartOS'],
       ['lnaddr/admin', 'howto', 'Manage it from the web or CLI'],
       ['lnaddr/architecture', 'explainer', 'Architecture'],
       ['lnaddr/hardening', 'explainer', 'Hardening'],

@@ -101,6 +101,25 @@ description = "Tips for the shop"
 | `network` | `LNADDR_NODE_NETWORK` | `bitcoin` (or `mainnet`), `testnet`, `signet`, `regtest` | `bitcoin` |
 | `socks5` | `LNADDR_NODE_SOCKS5` | proxy for relay connections: `IP:port` (SOCKS5), or a `socks5://`, `http://` or `https://` (CONNECT) URL | none: straight connections |
 | `proxy_locked` | `LNADDR_NODE_PROXY_LOCKED` | keep the proxies host-only: admins cannot change them, test new ones or look up I2P names | `false` |
+| `public_dir` | `LNADDR_NODE_PUBLIC_DIR` | a directory for `node.pubkey` and `status.json`, which the status page reads; nothing secret. With it, a node missing its settings waits in setup mode instead of exiting | none |
+
+### Node platforms
+
+A node platform's package (umbrelOS, StartOS) sets these itself. Each is refused without `LNADDR_NODE_PLATFORM`. Environment only.
+
+| Environment variable | Value | Default |
+| --- | --- | --- |
+| `LNADDR_NODE_PLATFORM` | `umbrel` or `startos`: the node then names that platform's settings form, and reads the backend credential file whatever its permissions (it belongs to the platform's Lightning app) | none |
+| `LNADDR_NODE_TOR_PROXY` | the platform's Tor proxy, `socks5://host:port` | none |
+| `LNADDR_NODE_USE_TOR` | `true` sends every relay through that proxy and locks the proxies | `false` |
+
+### The status page
+
+`lnaddr-node page` serves a read-only page from `LNADDR_NODE_PUBLIC_DIR`, and `lnaddr-node ready` exits 0 once the node serves.
+
+| Environment variable | Value | Default |
+| --- | --- | --- |
+| `LNADDR_NODE_PAGE_LISTEN` | address the page listens on | `0.0.0.0:8080` |
 
 ### `[backend]`
 
@@ -112,6 +131,7 @@ description = "Tips for the shop"
 | `backend.secret` | `LNADDR_NODE_BACKEND_SECRET` | the credential itself (prefer the file) | none |
 | `backend.tls_cert_file` | `LNADDR_NODE_BACKEND_TLS_CERT_FILE` | the backend's PEM certificate (LND's `tls.cert`); its first certificate is pinned exactly | none |
 | `backend.tls_cert_sha256` | `LNADDR_NODE_BACKEND_TLS_CERT_SHA256` | the certificate's SHA-256 fingerprint in hex (colons allowed); several comma-separated while rotating | none: checked against the public authorities |
+| `backend.tls_ca_file` | `LNADDR_NODE_BACKEND_TLS_CA_FILE` | a PEM file of authorities the backend's certificate must lead to, its name checked too; for a backend behind a TLS proxy. Not with a pin | none |
 | `backend.timeout_secs` | `LNADDR_NODE_BACKEND_TIMEOUT_SECS` | seconds per backend call; values outside 1 to 60 are brought into it | `10` |
 | `backend.insecure_http` | `LNADDR_NODE_BACKEND_INSECURE_HTTP` | allow `http://` to a public host (sends the credential in the clear) | `false` |
 
@@ -190,7 +210,7 @@ Drop `LNADDR_NODE_`, write the rest in lower case, and put `BACKEND_*` variables
 | Environment variable | TOML |
 | --- | --- |
 | `LNADDR_NODE_BACKEND=lnd` | `kind = "lnd"` in `[backend]` |
-| `LNADDR_NODE_BACKEND_URL`, `_SECRET_FILE`, `_SECRET`, `_TLS_CERT_FILE`, `_TLS_CERT_SHA256`, `_TIMEOUT_SECS`, `_INSECURE_HTTP` | `url`, `secret_file`, `secret`, `tls_cert_file`, `tls_cert_sha256`, `timeout_secs`, `insecure_http` in `[backend]` |
+| `LNADDR_NODE_BACKEND_URL`, `_SECRET_FILE`, `_SECRET`, `_TLS_CERT_FILE`, `_TLS_CERT_SHA256`, `_TLS_CA_FILE`, `_TIMEOUT_SECS`, `_INSECURE_HTTP` | `url`, `secret_file`, `secret`, `tls_cert_file`, `tls_cert_sha256`, `tls_ca_file`, `timeout_secs`, `insecure_http` in `[backend]` |
 | `LNADDR_NODE_REMOTE=on` | `remote = true` in `[sources]` |
 | `LNADDR_NODE_ADDRESSES=you,shop` | one `[addresses.NAME]` table per name, each with `min_sendable`, `max_sendable` and `description` |
 | comma-separated lists | TOML lists: `"a,b"` becomes `["a", "b"]` |

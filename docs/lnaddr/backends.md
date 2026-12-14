@@ -60,7 +60,9 @@ Use the wallet's **invoice/read key**, not the admin key. The node calls `POST /
 ## Plain http and pinning
 
 - `http://` is accepted for loopback, private addresses, container names (no dot), `.local`, `.internal`, `.onion` and `.i2p`. Anywhere else, use https or set `LNADDR_NODE_BACKEND_INSECURE_HTTP=on`.
-- With `TLS_CERT_FILE` or `TLS_CERT_SHA256`, only that exact certificate is accepted. Without them, https backends are checked against the web roots compiled into the binary.
+- With `TLS_CERT_FILE` or `TLS_CERT_SHA256`, only that exact certificate is accepted.
+- With `TLS_CA_FILE`, the backend's certificate must be signed by an authority in that PEM file and name the host in the URL. Use it when something between the node and the backend presents its own certificate, as StartOS does for LND. It cannot be combined with a pin.
+- With none of them, https backends are checked against the web roots compiled into the binary.
 
 ## Checking
 

@@ -31,4 +31,6 @@ On umbrelOS the node reads LND's own `invoice.macaroon`, which can make and read
 
 On StartOS it reads the `payments` credentials that StartOS's LND exports for other apps. StartOS has no invoice-only macaroon to export, and this one can also send payments. The node only makes and reads invoices. If that difference matters to you, run the node on another host with an invoice-only macaroon, as [backends](backends.html) describes.
 
+StartOS also serves LND to other apps through its own TLS proxy, so the node checks that proxy's certificate against the StartOS authority that comes with LND's certificate, instead of pinning LND's certificate as on umbrelOS.
+
 The settings the package sets itself are listed in [node configuration](node.html#node-platforms).

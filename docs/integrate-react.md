@@ -28,7 +28,7 @@ export const deadhop = createDeadhop({
 ```
 
 `createDeadhop` connects on first use and keeps one connection. Create it at module level,
-not inside a component, so every render and component shares it.
+outside any component, so every render and component shares it.
 
 ## A pay button
 

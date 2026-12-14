@@ -11,7 +11,7 @@ The sweeper is alpha software, a stage behind the rest of deadhop (beta). It spe
 
 The sweeping wallet moves what deadhop received to a wallet you keep somewhere safer, on its own, once the balance is worth moving.
 
-deadhop's [generated wallet](../deploy-compose.md#_4-write-down-the-recovery-phrase) is convenient but sits on a server. `deadhop-wallet` holds its funds and, once the confirmed balance reaches a threshold you set, sends everything to a fresh address of your cold wallet:
+deadhop's [generated wallet](../deploy-compose.md#_4-write-down-the-recovery-phrase) is convenient but sits on a server. `deadhop-wallet` holds its funds and, once the confirmed balance reaches a threshold you set, sends everything to a fresh address of your cold wallet. There are three ways to send it.
 
 | Mode | What happens |
 | --- | --- |
@@ -21,18 +21,16 @@ deadhop's [generated wallet](../deploy-compose.md#_4-write-down-the-recovery-phr
 
 ## What it will not do
 
-- **Change where money goes from afar.** The destination, mode, threshold and fee cap come from the host's environment only. Nothing reachable over Nostr can change them.
-- **Make a wallet.** It reads the recovery phrase the offline `wallet` container made, read-only. A missing phrase never turns into a new, empty wallet.
-- **Run with the wrong wallet.** It refuses to start if the phrase is not the wallet the payment service watches.
-- **Sign blindly.** Before every signature it checks that it spends only its own coins, that the destination gets at least what it should, and that it loses no more than the allowed fee.
+It will not change where money goes on a remote request. The destination, mode, threshold and fee cap come from the host's environment only, and nothing reachable over Nostr can change them.
+
+It will not make a wallet. It reads the recovery phrase the offline `wallet` container made, read-only, and a missing phrase never turns into a new, empty wallet. It also refuses to start if the phrase is not the wallet the payment service watches.
+
+It does not sign blindly. Before every signature it checks that it spends only its own coins, that the destination gets at least what it should, and that it loses no more than the allowed fee.
 
 ## When to use it
 
-Use it with the generated wallet, when you want payments to end up in cold storage without doing it by hand. If deadhop already receives to [your own wallet](../xpub/index.md), there is nothing to sweep: it says so and idles.
+Use it with the generated wallet, when you want payments to end up in cold storage without doing it by hand. If deadhop already receives to [your own wallet](../xpub/index.md), there is nothing to sweep. The sweeper says so and idles.
 
 ## Where to go next
 
-- [Sweep to your cold wallet](./sweep.md): set it up, with a plain send.
-- [Sweep with PayJoin](./payjoin.md) or [with CoinJoin](./coinjoin.md).
-- [How sweeping works](./how-it-works.md): finding the coins, the checks, what happens when something fails.
-- [Configuration and commands](./configuration.md).
+Start with [Sweep to your cold wallet](./sweep.md), which sets it up with a plain send. The other modes are covered in [Sweep with PayJoin](./payjoin.md) and [with CoinJoin](./coinjoin.md). [How sweeping works](./how-it-works.md) covers finding the coins, the checks, and what happens when something fails. Every setting is in [Configuration and commands](./configuration.md).

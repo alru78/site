@@ -5,7 +5,7 @@ description: Put lnaddr-gateway behind Caddy, nginx, Traefik, HAProxy, Apache or
 
 # Reverse proxies
 
-The gateway speaks plain HTTP/1.1 on a TCP port or a Unix socket and leaves TLS to your proxy. Forward **one** prefix: `/.well-known/lnurlp/`. Both LNURL requests live under it. If you also want the health check, forward `/healthz`.
+The gateway speaks plain HTTP/1.1 on a TCP port or a Unix socket and leaves TLS to your proxy. Forward **one** prefix, `/.well-known/lnurlp/`. Both LNURL requests live under it. If you also want the health check, forward `/healthz`.
 
 Set `trusted_proxies` to the proxy's address so per-client rate limits use the real client address from `X-Forwarded-For`. The gateway takes the last address in that header that is not a trusted proxy, so the proxy must **append** the client's address (nginx's `$proxy_add_x_forwarded_for`, HAProxy's `option forwardfor`, Caddy and Traefik by default), not pass on the client's own header.
 
@@ -31,7 +31,7 @@ location /.well-known/lnurlp/ {
 }
 ```
 
-Or over a socket: `listen = "unix:/run/lnaddr/gateway.sock"` and `proxy_pass http://unix:/run/lnaddr/gateway.sock;`.
+Over a socket, set `listen = "unix:/run/lnaddr/gateway.sock"` and use `proxy_pass http://unix:/run/lnaddr/gateway.sock;`.
 
 ## Traefik (Docker labels)
 

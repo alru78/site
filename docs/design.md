@@ -5,7 +5,7 @@ description: Why deadhop uses Electrum instead of Bitcoin Core RPC, mines proof 
 
 # Design decisions
 
-## Electrum, not Bitcoin Core RPC
+## Electrum instead of Bitcoin Core RPC
 
 No node wallet to manage, no HTTP client in the binary, and it works with a node you already
 run. The cost is trust in the Electrum server; see [Security](./security.md#open-risks-you-are-accepting).
@@ -32,9 +32,10 @@ its destination and limits from the host only.
 
 ## Zero-confirmation is informational
 
-`detected` means seen, not paid. Only `confirmed` should release goods.
+`detected` means the transaction has been seen. It may not be paid yet. Only `confirmed`
+should release goods.
 
-## Operators skip work, not checks
+## Operators skip the work but keep the checks
 
 Operators are exempt from proof of work and rate limits, but their requests must still be
 fresh, addressed to this service and unused. Without that, a captured operator request could

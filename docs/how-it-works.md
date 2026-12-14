@@ -37,7 +37,7 @@ You choose with `DEADHOP_PUBLIC_INVOICING`.
 
 **Off (the default): operators only.** An operator is a Nostr public key listed in
 `DEADHOP_ADMINS` (hex, `npub` or `nprofile`), or added from the dashboard by another
-operator. There is no account or password: the dashboard signs each request with
+operator. There is no account or password. The dashboard signs each request with
 the operator's key, and the service checks the signature against the list. Use this when you
 hand out invoices yourself, or when a shop back end holds an operator key and creates
 invoices for customers.
@@ -48,12 +48,11 @@ in the browser. Each public `create_invoice` must carry proof of work
 open invoices and a daily cap. The public cannot request a lifetime longer than the
 default.
 
-In both modes:
+In both modes, `list_invoices` and `get_stats` are operator-only. `get_invoice` works for
+anyone who holds the invoice's 128-bit random id. The id is the capability, so customers see
+only the invoices they were given.
 
-- `list_invoices` and `get_stats` are operator-only.
-- `get_invoice` works for anyone who holds the invoice's 128-bit random id. The id is the
-  capability, so customers see only the invoices they were given.
-- Paying never touches the service: the customer sends bitcoin to the address.
+Paying never touches the service. The customer sends bitcoin to the address.
 
 ## Proof of work
 
@@ -82,12 +81,10 @@ SQLite, so two invoices never share an address.
 ## Payment detection
 
 Every `DEADHOP_POLL_SECS` (default 10 s) the service asks the Electrum server for the
-history of each open invoice's script, plus the chain tip. For each transaction it:
-
-- checks that the raw transaction hashes to the txid it was given;
-- counts each transaction once, even if the server lists it twice;
-- sums outputs to the invoice address, capped at the bitcoin supply;
-- computes confirmations from the transaction's height and the tip.
+history of each open invoice's script, plus the chain tip. It checks that each raw
+transaction hashes to the txid it was given, and counts each transaction once, even if the
+server lists it twice. It sums the outputs to the invoice address, capped at the bitcoin
+supply, and computes confirmations from the transaction's height and the tip.
 
 Each invoice is evaluated on its own. One that cannot be read keeps its last known amounts
 and is counted in `watch_errors`, and the others carry on. On every reconnection the
@@ -107,4 +104,5 @@ invoice back. Expired invoices are still watched for `DEADHOP_LATE_GRACE_SECS` (
 day), so a late payment that covers the amount still moves the invoice to `detected` and then
 `confirmed`.
 
-`detected` means *seen*, not *paid*. Release goods only on `confirmed`.
+`detected` means the payment has been *seen*. It may not be *paid* yet. Release goods only on
+`confirmed`.

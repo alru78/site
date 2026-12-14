@@ -62,14 +62,16 @@ installed skill's description to decide which one applies.
 
 ## What the skills will not do
 
-The skills tell the agent to leave a few things to you:
+The skills tell the agent to leave a few things to you.
 
-- **Secrets.** The agent never asks you to paste a secret key (`nsec`) or the recovery phrase
-  into the chat. It tells you which file or variable to set, and you set it yourself.
-- **The recovery phrase.** You print it in your own terminal and write it down offline. The
-  agent does not run the export for you.
-- **Releasing goods.** Integrations ship an order only when your back end sees the invoice
-  `confirmed`, never on `detected` and never on the browser's word alone.
+The agent never asks you to paste a secret key (`nsec`) or the recovery phrase into the chat. It
+tells you which file or variable to set, and you set it yourself.
+
+You print the recovery phrase in your own terminal and write it down offline. The agent does not
+run the export for you.
+
+Integrations ship an order only when your back end sees the invoice `confirmed`, never on
+`detected` and never on the browser's word alone.
 
 ## Write or fix a skill
 

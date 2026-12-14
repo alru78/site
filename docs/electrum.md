@@ -5,7 +5,7 @@ description: Point deadhop at your own Fulcrum or electrs server, on the same ma
 
 # Connect your Electrum server
 
-deadhop learns about payments from an Electrum server: [Fulcrum](https://github.com/cculianu/Fulcrum) or [electrs](https://github.com/romanz/electrs), running next to Bitcoin Core. Most node packages offer one of them. It must be **yours**: the server learns every address you issue, and it decides what deadhop believes was paid. [Why Electrum](./design.md#electrum-not-bitcoin-core-rpc).
+deadhop learns about payments from an Electrum server: [Fulcrum](https://github.com/cculianu/Fulcrum) or [electrs](https://github.com/romanz/electrs), running next to Bitcoin Core. Most node packages offer one of them. It must be **yours**: the server learns every address you issue, and it decides what deadhop believes was paid. [Why Electrum](./design.md#electrum-instead-of-bitcoin-core-rpc).
 
 deadhop does not trust it blindly. It re-hashes every transaction it is given against its id, counts confirmations itself, and checks the chain's genesis block on every reconnect.
 
@@ -17,7 +17,7 @@ Use the plain TCP port. Fulcrum and electrs listen on `50001` by default:
 DEADHOP_ELECTRUM=127.0.0.1:50001
 ```
 
-With [Compose](./deploy-compose.md), `127.0.0.1` is the container, not the host: use the host's address on your network instead.
+With [Compose](./deploy-compose.md), `127.0.0.1` is the container itself. Use the host's address on your network instead.
 
 ## Across a network: TLS with a pinned certificate
 

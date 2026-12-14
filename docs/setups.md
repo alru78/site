@@ -46,8 +46,8 @@ DEADHOP_ADMINS=npub1you…
 DEADHOP_XPUB=zpub6…                       # a Native SegWit account on your hardware wallet, used only by deadhop
 ```
 
-1. [Receive to your own wallet](./xpub/index.md): add an account for deadhop and copy its key, as your wallet's guide shows.
-2. [Run it with Docker Compose](./deploy-compose.md). The `wallet` container sees `DEADHOP_XPUB` and generates nothing.
+1. Follow [Receive to your own wallet](./xpub/index.md). Add an account for deadhop and copy its key, as your wallet's guide shows.
+2. Start it with [the Compose guide](./deploy-compose.md). The `wallet` container sees `DEADHOP_XPUB` and generates nothing.
 3. Compare the logged first address with your wallet's first address.
 4. Raise the gap limit in your wallet, and again as the dashboard's **wallet gap limit** grows.
 
@@ -68,11 +68,11 @@ DEADHOP_WALLET_THRESHOLD_SAT=2000000
 DEADHOP_WALLET_MAX_FEE_RATE=20
 ```
 
-1. [Run it with Docker Compose](./deploy-compose.md), and write down the words.
-2. [Sweep to your cold wallet](./wallet/sweep.md): `docker compose --profile sweep up -d --build`.
-3. For more privacy on the way out: [PayJoin](./wallet/payjoin.md) or [CoinJoin](./wallet/coinjoin.md).
+1. Start it with [Docker Compose](./deploy-compose.md), and write down the words.
+2. [Sweep to your cold wallet](./wallet/sweep.md) with `docker compose --profile sweep up -d --build`.
+3. For more privacy on the way out, use [PayJoin](./wallet/payjoin.md) or [CoinJoin](./wallet/coinjoin.md).
 
-**Tested** on regtest: a send sweep of two paid invoices.
+**Tested** on regtest by sweeping two paid invoices with a send.
 
 ## 4. Pay button on your website
 
@@ -91,9 +91,7 @@ DEADHOP_PUBLIC_INVOICING=true
 DEADHOP_POW_BITS=20                       # the default; raise it if you are flooded
 ```
 
-1. Setup 1 or 2 for the service.
-2. [Add payments to your app](./integrate.md), then your framework's guide.
-3. [Backend](./integrate-backend.md#check-before-you-fulfil): check every invoice with `getInvoice(id)` before you fulfil.
+Set up the service as in setup 1 or 2. Then follow [Add payments to your app](./integrate.md) and your framework's guide. Check every invoice with `getInvoice(id)` before you fulfil, as [Backend](./integrate-backend.md#check-before-you-fulfil) shows.
 
 The page needs the service's public key (`docker compose run --rm --no-deps deadhop pubkey`) and the relays it listens on.
 
@@ -112,11 +110,9 @@ DEADHOP_ADMINS=npub1you…,npub1backend…   # your key and the backend's
 DEADHOP_XPUB=zpub6…
 ```
 
-1. Setup 1 or 2 for the service.
-2. [Backend](./integrate-backend.md): give it a key, create invoices, check before you fulfil.
-3. Show the invoice with your framework's `Invoice` component ([Add payments to your app](./integrate.md)).
+Set up the service as in setup 1 or 2. Then follow [Backend](./integrate-backend.md) to give the backend a key, create invoices and check before you fulfil. Show the invoice with your framework's `Invoice` component ([Add payments to your app](./integrate.md)).
 
-An operator key can also manage the service: keep the backend's key on the server, never in a browser.
+An operator key can also manage the service. Keep the backend's key on the server, never in a browser.
 
 ## 6. Nobody can find it
 
@@ -135,11 +131,11 @@ DEADHOP_PROXY_OFFLINE=kill_switch         # the default: no proxy, no relay conn
 DEADHOP_RELAYS=wss://relay.contextvm.org,ws://<your relay>.onion
 ```
 
-1. [Use Tor or a VPN](./hide.md): the Tor container and these settings **before the first start**.
+1. Set up the Tor container and these settings **before the first start**, as [Use Tor or a VPN](./hide.md) shows.
 2. Optionally, setup 7 with the relay on Tor.
 3. Check the privacy score on the dashboard's Overview.
 
-**Tested** on regtest: the Tor container, the kill switch while Tor starts, then the relays through Tor.
+**Tested** on regtest with the Tor container, the kill switch while Tor starts, then the relays through Tor.
 
 ## 7. Your own relay next to public ones
 
@@ -163,7 +159,7 @@ On the deadhop host:
 DEADHOP_RELAYS=wss://relay.example.com,wss://relay.contextvm.org,wss://nos.lol
 ```
 
-1. The service's two keys: `docker compose run --rm --no-deps deadhop pubkey` and `… pubkey admin` (as `npub`, use the dashboard's Overview).
+1. Get the service's two keys with `docker compose run --rm --no-deps deadhop pubkey` and `… pubkey admin` (as `npub`, use the dashboard's Overview).
 2. [Relay quick start](./relay/quickstart.md), then [Deploy it](./relay/deployment.md).
 3. Restart deadhop with the new relay list, or add the relay under **Network** in the dashboard.
 
@@ -181,16 +177,14 @@ See the relay's [On your home network, for admin traffic](./relay/deployment.md#
 
 ## 9. Lightning too
 
-A Lightning address for your Lightning node, next to on-chain payments. lnaddr is separate from the payment service: run either or both.
+A Lightning address for your Lightning node, next to on-chain payments. lnaddr is separate from the payment service, so run either or both.
 
 | Machine | Runs |
 | --- | --- |
 | Your node box | Your Lightning node (LND, Core Lightning, phoenixd or LNbits), and `lnaddr-node` |
 | A small VPS with your domain | `lnaddr-gateway`, behind your reverse proxy |
 
-1. [lnaddr quick start](./lnaddr/quickstart.md).
-2. [Connect your Lightning backend](./lnaddr/backends.md) with an invoice-only credential.
-3. [Put it behind a reverse proxy](./lnaddr/reverse-proxies.md).
+Start with the [lnaddr quick start](./lnaddr/quickstart.md). Then [connect your Lightning backend](./lnaddr/backends.md) with an invoice-only credential and [put it behind a reverse proxy](./lnaddr/reverse-proxies.md).
 
 ## 10. No Docker
 
@@ -201,8 +195,6 @@ One binary under systemd, your own wallet's key, and the dashboard as static fil
 | Your node box | `deadhop` under systemd |
 | Any static host | The dashboard's `dist/` with its `config.json` |
 
-1. [Run it under systemd](./deploy-systemd.md).
-2. [Host the dashboard](./dashboard.md#anywhere-else).
-3. [Production checklist](./deployment.md).
+Follow [Run it under systemd](./deploy-systemd.md) and [Host the dashboard](./dashboard.md#anywhere-else), then go through the [production checklist](./deployment.md).
 
 **Not run** end to end on a systemd host.

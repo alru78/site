@@ -38,17 +38,17 @@ Each adapter is turned on by its `_LISTEN` variable, and needs the address clien
 
 Addresses must end in `.onion`, `.i2p` or `.fips` respectively. `ws://` is right on all three: each network encrypts the path itself.
 
-**Clearnet off.** With at least one adapter, `DEADHOP_RELAY_LISTEN=off` serves the relay only on the overlays. Without that, clearnet stays on at its default `0.0.0.0:7447`, so an onion-only operator must turn it off.
+With at least one adapter on, `DEADHOP_RELAY_LISTEN=off` turns clearnet off and serves the relay only on the overlays. Unless you set it, clearnet stays on at its default `0.0.0.0:7447`, so an onion-only operator must turn it off.
 
-**Each overlay has its own cap.** New circuits and destinations cost nothing, so per-client limits alone cannot stop a flood over Tor or I2P. Past its `_MAX_CONNECTIONS`, a network's new connections go on probation, as they do past the relay's own limit: they stay only if they authenticate as a whitelisted key. An overlay may hold at most a quarter of the reserved slots (`RESERVED_CONNECTIONS`, 32, so 8 each). A flood over one network then leaves the others, clearnet included, room to connect and to authenticate. Keep the caps together below `DEADHOP_RELAY_MAX_CONNECTIONS` (512) to keep room on clearnet.
+Each overlay has its own cap. New circuits and destinations cost nothing, so per-client limits alone cannot stop a flood over Tor or I2P. Past its `_MAX_CONNECTIONS`, a network's new connections go on probation, as they do past the relay's own limit, and stay only if they authenticate as a whitelisted key. An overlay may hold at most a quarter of the reserved slots (`RESERVED_CONNECTIONS`, 32, so 8 each). A flood over one network then leaves the others, clearnet included, room to connect and to authenticate. Keep the caps together below `DEADHOP_RELAY_MAX_CONNECTIONS` (512) to keep room on clearnet.
 
-**What a cap cannot do.** Each new circuit or destination also gets a fresh per-client event budget (`PUBLIC_EVENTS_PER_MIN`). Up to the cap, an attacker on Tor or I2P can therefore write at the cap times that rate, more than one clearnet address can. A whitelisted service that connects while its network is flooded competes for that network's probation share. If that matters, require proof of work (`MIN_POW`), lower the overlay's cap, or let the service connect over another network.
+A cap has limits of its own. Each new circuit or destination also gets a fresh per-client event budget (`PUBLIC_EVENTS_PER_MIN`). Up to the cap, an attacker on Tor or I2P can therefore write at the cap times that rate, more than one clearnet address can. A whitelisted service that connects while its network is flooded competes for that network's probation share. If that matters, require proof of work (`MIN_POW`), lower the overlay's cap, or let the service connect over another network.
 
-**AUTH names the network's own address.** A service or client that authenticates (NIP-42) over Tor names the onion address, over I2P the `.i2p` address, and so on. Clearnet keeps its rule (`DEADHOP_RELAY_PUBLIC_URLS`, or the host dialled).
+AUTH names the network's own address. A service or client that authenticates (NIP-42) over Tor names the onion address, over I2P the `.i2p` address, and so on. Clearnet keeps its rule (`DEADHOP_RELAY_PUBLIC_URLS`, or the host dialled).
 
 ## Tor
 
-In `torrc`, an onion service whose port forwards to the adapter, with the circuit exported:
+In `torrc`, add an onion service whose port forwards to the adapter, with the circuit exported:
 
 ```text
 HiddenServiceDir /var/lib/tor/deadhop-relay/
@@ -69,7 +69,7 @@ If Tor runs in another container, list its address in `DEADHOP_RELAY_TOR_DAEMONS
 
 ## I2P (i2pd)
 
-In i2pd's `tunnels.conf`, a server tunnel of type `http` pointing at the adapter:
+In i2pd's `tunnels.conf`, add a server tunnel of type `http` pointing at the adapter:
 
 ```text
 [deadhop-relay]
@@ -101,18 +101,12 @@ DEADHOP_RELAY_FIPS_URLS=ws://npub1….fips:7447
 
 Peers arrive from their own FIPS address, so each node is one client. Connections from outside fd00::/8 are turned away on this listener.
 
-Bind to the node's address, not to `[::]`. fd00::/8 is all of private (ULA) IPv6, not only FIPS: on `[::]`, peers on a LAN, a Docker network or a VPN that use such addresses would also arrive as FIPS clients, each address its own client.
+Bind to the node's own address, and avoid `[::]`. fd00::/8 covers all of private (ULA) IPv6, of which FIPS is one user. On `[::]`, peers on a LAN, a Docker network or a VPN that use such addresses would also arrive as FIPS clients, each address its own client.
 
 ## Watching each network
 
-When the relay is served on more than clearnet, the [operator page](./status-pages.md) shows a card per network:
-- open connections against the network's cap;
-- the last hour as a strip of bars;
-- the events and refusals in that hour.
+When the relay is served on more than clearnet, the [operator page](./status-pages.md) shows a card per network. Each card shows open connections against the network's cap, the last hour as a strip of bars, and the events and refusals in that hour.
 
-Each card opens the network's own page, `/networks/<clearnet|tor|i2p|fips>`. It counts only what arrived over that network:
-- connections, clients now, services, events, refusals and connections turned away (by a peer that is not the daemon, a missing PROXY line or header, or the cap);
-- how the network is reached;
-- which whitelisted keys are connected over it.
+Each card opens the network's own page, `/networks/<clearnet|tor|i2p|fips>`, which counts only what arrived over that network. It shows connections, clients now, services, events and refusals. It also shows connections turned away, whether by a peer that is not the daemon, a missing PROXY line or header, or the cap. The page says how the network is reached and which whitelisted keys are connected over it.
 
 The public status page lists each network's address and no per-network numbers. On a small anonymous network, per-network counts and minute-by-minute histories could help someone match up users, so they stay on the operator listener.

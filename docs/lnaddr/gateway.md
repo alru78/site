@@ -16,13 +16,17 @@ LNADDR_GATEWAY_NODE=npub1node…
 
 ### Layout
 
-The file has **top-level keys**, three tables (`[limits]`, `[admin]`, `[sources]`) and a list of nodes, one `[[nodes]]` block each.
+The file has top-level keys, three tables (`[limits]`, `[admin]`, `[sources]`) and a list of nodes, one `[[nodes]]` block each.
 
-- **Top-level keys come first,** before the first `[table]` or `[[nodes]]` line. A key below a header belongs to it: `relays = […]` written under `[[nodes]]` sets that node's relays, not the gateway's, and `socks5` under `[limits]` is an error.
-- **`[[nodes]]` (double brackets) adds one node to the list** each time it appears; its keys follow it until the next header. Single brackets (`[nodes]`) are an error (`invalid type: map, expected a sequence`).
-- **Unknown keys are refused.** A misspelled or misplaced key stops the gateway at start with an error naming it (`unknown field …`).
-- **Values have TOML types:** text in double quotes, lists in brackets, numbers bare, switches `true` or `false` (not `"on"`).
-- **Tables can be inline:** `sources = { remote = true }` at the top level is the same as a `[sources]` table with `remote = true`. Nodes can be inline too: `nodes = [{ pubkey = "npub1…" }, { pubkey = "npub1…", names = ["shop"] }]`.
+Top-level keys come first, before the first `[table]` or `[[nodes]]` line. A key below a header belongs to that header. Written under `[[nodes]]`, `relays = […]` sets that node's relays and leaves the gateway's alone, and `socks5` under `[limits]` is an error.
+
+Each `[[nodes]]` line (double brackets) adds one node to the list, and its keys follow it until the next header. Single brackets (`[nodes]`) are an error (`invalid type: map, expected a sequence`).
+
+Unknown keys are refused. A misspelled or misplaced key stops the gateway at start with an error naming it (`unknown field …`).
+
+Values have TOML types. Text goes in double quotes, lists in brackets, numbers bare, and switches are `true` or `false` (not `"on"`).
+
+Tables can be inline. `sources = { remote = true }` at the top level is the same as a `[sources]` table with `remote = true`. Nodes can be inline too, as in `nodes = [{ pubkey = "npub1…" }, { pubkey = "npub1…", names = ["shop"] }]`.
 
 ### A complete file
 

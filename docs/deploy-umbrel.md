@@ -85,7 +85,7 @@ if customers should open payment links: the Umbrel dashboard is for you, on your
 The package tells the service that it runs on umbrelOS, so the dashboard's privacy audit gives advice you can follow here:
 
 - **Relays through Tor.** Set `DEADHOP_USE_TOR` to `true` in the app's settings. Every relay connection then goes through umbrelOS's Tor, and the proxy can only be changed there, not from the dashboard. Until then, relays see your device's public address, or a VPN's if traffic leaves through one.
-- **Electrum.** The link to umbrelOS's electrs is plain TCP inside the device, never across your LAN: the audit passes it and no warning is shown.
+- **Electrum.** The link to umbrelOS's Electrs, or Fulcrum if you chose it instead, is plain TCP inside the device, never across your LAN: the audit passes it and no warning is shown.
 
 ## Updating
 

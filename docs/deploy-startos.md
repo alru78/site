@@ -77,6 +77,16 @@ address is the one your wallet lists. Then go through the [Production checklist]
 StartOS backs up the service's database, its Nostr keys and the settings; your funds are in your
 own wallet.
 
+## Privacy on StartOS
+
+The package tells the service that it runs on StartOS, so the dashboard's privacy audit gives advice you can follow here.
+
+To hide your address from relays, install the Tor service from the Marketplace (it needs StartOS 0.4.3 or later) and turn on *Relays through Tor* in deadhop payments, Actions, Configure. Every relay connection then goes through Tor, and only Configure can change the proxy; the dashboard cannot. Until you turn it on, relays see your server's public address, or your StartTunnel gateway's if outbound traffic goes through one.
+
+Electrs or Fulcrum chosen in *Choose indexer* runs on this server, so the plain link to it never crosses your LAN and the audit passes it. A server you enter as *External* runs elsewhere: use its TLS port and paste its certificate fingerprint in *Choose indexer*.
+
+The dashboard runs in the same container as the service, on port 8080. The audit expects that port and still reports any other open port.
+
 ## Updating
 
 Each deadhop release is followed by a package release, usually within a day and always within 7

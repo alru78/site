@@ -101,6 +101,25 @@ description = "Tips for the shop"
 | `network` | `LNADDR_NODE_NETWORK` | `bitcoin` (or `mainnet`), `testnet`, `signet`, `regtest` | `bitcoin` |
 | `socks5` | `LNADDR_NODE_SOCKS5` | proxy for relay connections: `IP:port` (SOCKS5), or a `socks5://`, `http://` or `https://` (CONNECT) URL | none: straight connections |
 | `proxy_locked` | `LNADDR_NODE_PROXY_LOCKED` | keep the proxies host-only: admins cannot change them, test new ones or look up I2P names | `false` |
+| `public_dir` | `LNADDR_NODE_PUBLIC_DIR` | a directory for `node.pubkey` and `status.json`, which the status page reads; nothing secret. With it, a node missing its settings waits in setup mode instead of exiting | none |
+
+### Node platforms
+
+A node platform's package (umbrelOS, StartOS) sets these itself. Each is refused without `LNADDR_NODE_PLATFORM`. Environment only.
+
+| Environment variable | Value | Default |
+| --- | --- | --- |
+| `LNADDR_NODE_PLATFORM` | `umbrel` or `startos`: the node then names that platform's settings form, and reads the backend credential file whatever its permissions (it belongs to the platform's Lightning app) | none |
+| `LNADDR_NODE_TOR_PROXY` | the platform's Tor proxy, `socks5://host:port` | none |
+| `LNADDR_NODE_USE_TOR` | `true` sends every relay through that proxy and locks the proxies | `false` |
+
+### The status page
+
+`lnaddr-node page` serves a read-only page from `LNADDR_NODE_PUBLIC_DIR`, and `lnaddr-node ready` exits 0 once the node serves.
+
+| Environment variable | Value | Default |
+| --- | --- | --- |
+| `LNADDR_NODE_PAGE_LISTEN` | address the page listens on | `0.0.0.0:8080` |
 
 ### `[backend]`
 

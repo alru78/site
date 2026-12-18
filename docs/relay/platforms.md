@@ -33,6 +33,8 @@ Open the app on umbrelOS, or the **Operator page** interface on StartOS. It list
 
 The service cannot use the local address. On mainnet it connects only to relays with a certificate from a public authority, or to onion addresses.
 
+For an onion address, also turn on *Relays through Tor* in deadhop payments (`DEADHOP_USE_TOR` on umbrelOS, **Actions → Configure** on StartOS). Without it the service has no way to reach one. The setting sends all its relay connections through Tor. A service elsewhere needs [a Tor proxy](../hide.md) of its own.
+
 Then add the address in the deadhop dashboard under **Network › Relays**. The key turns green on the operator page once the service is connected.
 
 ## What differs between the two

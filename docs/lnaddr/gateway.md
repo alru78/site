@@ -39,6 +39,7 @@ listen = "127.0.0.1:8080"              # or "unix:/run/lnaddr/gateway.sock"
 domains = ["yourdomain.com", "other.org"]
 # scheme = "http"                      # only for local testing
 # hsts = true                          # only if your proxy cannot send Strict-Transport-Security
+# zaps = true                          # Nostr zaps (NIP-57): publish zap receipts
 trusted_proxies = ["127.0.0.1", "10.0.0.0/8"]
 relays = ["wss://relay.contextvm.org", "wss://relay2.contextvm.org"]
 socks5 = "127.0.0.1:9050"              # the one proxy for relay connections
@@ -81,6 +82,7 @@ remote = true                          # let admins change the relays and proxie
 | `domains` | `LNADDR_GATEWAY_DOMAIN` / `_DOMAINS` | lower-case domain names, each with an optional `:port` | required |
 | `scheme` | `LNADDR_GATEWAY_SCHEME` | `https`, or `http` to build http callback URLs for local testing | `https` (`http` for `.onion` domains) |
 | `hsts` | `LNADDR_GATEWAY_HSTS` | send `Strict-Transport-Security` on answers for https domains, for proxies that cannot add it | `false` |
+| `zaps` | `LNADDR_GATEWAY_ZAPS` | Nostr zaps (NIP-57): take zap requests and publish zap receipts signed with `zap.key` (see [Nostr zaps](#nostr-zaps-nip-57)) | `false` |
 | `trusted_proxies` | `LNADDR_GATEWAY_TRUSTED_PROXIES` | addresses or networks (`10.0.0.0/8`) whose `X-Forwarded-For` and `X-Forwarded-Host` are believed | none |
 | `relays` | `LNADDR_GATEWAY_RELAYS` | relay URLs: `wss://`, or `ws://` for loopback, `.onion` and `.i2p` only | `["wss://relay.contextvm.org", "wss://relay2.contextvm.org"]` |
 | `socks5` | `LNADDR_GATEWAY_SOCKS5` | proxy for relay connections: `host:port` (SOCKS5), or a `socks5://`, `http://` or `https://` URL | none: straight connections |
@@ -143,7 +145,7 @@ As on the node, a source switched off stays off.
 
 | Kind | Settings | A later layer… |
 | --- | --- | --- |
-| single values | `data_dir`, `listen`, `scheme`, `hsts`, `socks5`, `proxy_locked`, every `limits.*` and `admin.*` key | replaces that value; the other keys of the same table stay |
+| single values | `data_dir`, `listen`, `scheme`, `hsts`, `zaps`, `socks5`, `proxy_locked`, every `limits.*` and `admin.*` key | replaces that value; the other keys of the same table stay |
 | lists | `domains`, `trusted_proxies`, `relays`, `admins` | replaces the **whole list** |
 | nodes | `[[nodes]]` | replaces the **whole node list** |
 | sources | `sources.*` | can switch a source off for good, or switch on one nobody switched off |
@@ -223,6 +225,18 @@ The callback's answer carries a `verify` URL, `https://<domain>/.well-known/lnur
 - The gateway checks the node's answer before passing it on: the invoice must be for that payment hash, and a preimage must hash to it. A preimage is never passed on for an unpaid invoice.
 - The answer says nothing about the address or the payer's comment. Those are only in the node's [`list_invoices` and `lookup_invoice`](./node.md#invoices-and-payments), for admins.
 
+## Nostr zaps (NIP-57)
+
+With `zaps = true`, the addresses of nodes that take zaps (lnaddr nodes from this version on) offer them. Their pay parameters carry `"allowsNostr": true` and `"nostrPubkey"`, the public key of `zap.key`. That key is made at start if missing, and it is a key of its own, not `gateway.key`.
+
+- A wallet sends its zap request, a signed kind 9734 event, as the callback's `nostr` parameter. The gateway and the node both check it as NIP-57 asks: a valid signature, exactly one `p` tag, at most one `e`, `a` and `P` tag, and an `amount` tag, if there is one, equal to `amount`. A request is at most 4 KiB. One that fails these checks gets `400` with the reason, and no invoice is made.
+- The invoice's description hash is the SHA-256 of the zap request exactly as sent, in place of the metadata's. The gateway checks the node's invoice against it before passing it on.
+- The gateway then asks the node whether the invoice was paid, with the same `verify_invoice` as LUD-21. It asks after 2 seconds, then waits 1.5 times as long each time, up to 30 seconds between checks, until the invoice is paid or 60 seconds past its expiry.
+- Once the invoice is paid, the gateway signs the zap receipt (kind 9735). It carries the request verbatim in `description`, the invoice in `bolt11` and the preimage. The receipt goes to the request's `relays`: at most 10, `wss://` only, never to localhost, private-network addresses or `.local` names. A request that names none of those is refused before an invoice is made.
+- Receipts leave on the `gateway` lane's default route: through its proxy when it has one, and not at all while the kill switch holds it. Each receipt is sent once. One that no relay took within 20 seconds is logged and not sent again.
+- At most 1000 zaps wait to be paid at a time. Past that, new zap requests are refused until some are paid or expire. The waiting zaps live in memory: a zap paid after a restart gets no receipt. The payment itself is not affected.
+- With `zaps` off, a `nostr` parameter is ignored and the invoice is an ordinary one. With `zaps` on, an address whose node does not take zaps offers no `allowsNostr`, and a zap request for it gets `400`.
+
 ## Relays and proxies
 
 The gateway's relay connections run on deadhop's network engine, as the node's do, with one lane per key:
@@ -259,6 +273,7 @@ The gateway never stops for its network. A console server that cannot start, sto
 | `gateway.key` | the key that asks nodes for invoices |
 | `admin.key` | the key the nodes list as admin, and the console's sign-in identity |
 | `admin.token` | the web interface's sign-in token |
+| `zap.key` | the key that signs zap receipts (its public key is `nostrPubkey`); made at start with `zaps` on |
 | `network.json` | relays and proxies saved by an admin, as changes over the configuration (owner-only; read and written only while remote settings are on; one that cannot be read or does not fit is not used, and the warnings say why) |
 | `audit.jsonl` | one JSON line per network change, by admin key or `gateway` for what the gateway did itself; kept under 1 MiB |
 
